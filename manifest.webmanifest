@@ -1,0 +1,10 @@
+{
+  "name": "探索台灣🇹🇼",
+  "short_name": "探索台灣",
+  "description": "專為國中小教室設計的探索台灣投影小工具：真實鄉鎮市區互動地圖與在地古蹟、特色小短文介紹。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "zh-Hant"
+}

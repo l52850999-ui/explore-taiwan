@@ -1,0 +1,3040 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>探索台灣🇹🇼｜真實鄉鎮地圖與在地古蹟故事</title>
+  <meta name="description" content="專為國中小教室設計的探索台灣投影小工具：真實鄉鎮市區互動地圖與在地古蹟、特色小短文介紹。" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --text: #111111;
+      --muted: #5e5e5e;
+      --line: #111111;
+      --subtle-line: #d4d4d4;
+      --hover-bg: #f5f5f5;
+      --active-bg: #eeeeee;
+      --btn-bg: #ffffff;
+      --btn-hover: #f0f0f0;
+      --panel-tint: #fafafa;
+      --accent-soft: #f3f4f6;
+      --red: #dc2626;
+      --green: #16a34a;
+      --blue: #2563eb;
+      --gold: #d97706;
+      --overlay: rgba(0, 0, 0, 0.45);
+      --map-sea: #f4f7fb;
+      --map-land: #ffffff;
+      --map-land-inactive: #f0f1f3;
+      --map-town-stroke: #a1a8b3;
+      --map-county-stroke: #3f4652;
+      --map-has-card: #dbeafe;
+      --map-lit: #2563eb;
+      --proj-scale: 1;
+    }
+
+    body.dark {
+      --bg: #000000;
+      --surface: #000000;
+      --text: #ffedd5;
+      --muted: #fdba74;
+      --line: #f97316;
+      --subtle-line: #5c2d0c;
+      --hover-bg: #1c1008;
+      --active-bg: #2a1506;
+      --btn-bg: #000000;
+      --btn-hover: #271306;
+      --panel-tint: #110a05;
+      --accent-soft: #1f1208;
+      --red: #ef4444;
+      --green: #22c55e;
+      --blue: #60a5fa;
+      --gold: #fbbf24;
+      --overlay: rgba(0, 0, 0, 0.78);
+      --map-sea: #090603;
+      --map-land: #1a110a;
+      --map-land-inactive: #110b06;
+      --map-town-stroke: #7c4720;
+      --map-county-stroke: #f97316;
+      --map-has-card: #2d1b0e;
+      --map-lit: #f59e0b;
+    }
+
+    body.theme-christmas {
+      --bg: #f6faf7;
+      --surface: #ffffff;
+      --text: #1f3326;
+      --muted: #52735c;
+      --line: #3a5a40;
+      --subtle-line: #c7dbc9;
+      --hover-bg: #ecf4ee;
+      --active-bg: #dfece3;
+      --btn-bg: #ffffff;
+      --btn-hover: #edf5ef;
+      --panel-tint: #f8fcf9;
+      --accent-soft: #eaf3ec;
+      --map-sea: #eef6f0;
+      --map-land: #ffffff;
+      --map-land-inactive: #ebf2ed;
+      --map-town-stroke: #89a892;
+      --map-county-stroke: #3a5a40;
+      --map-has-card: #d9efe0;
+      --map-lit: #2f855a;
+    }
+
+    body.theme-newyear {
+      --bg: #f3f5fa;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #526075;
+      --line: #3b4b63;
+      --subtle-line: #cbd5e1;
+      --hover-bg: #e9eef6;
+      --active-bg: #dde5f2;
+      --btn-bg: #ffffff;
+      --btn-hover: #ebf0f8;
+      --panel-tint: #f8fafd;
+      --accent-soft: #e9eff8;
+      --map-sea: #eef2f9;
+      --map-land: #ffffff;
+      --map-land-inactive: #eaeff6;
+      --map-town-stroke: #8b9bb4;
+      --map-county-stroke: #3b4b63;
+      --map-has-card: #dbeafe;
+      --map-lit: #2563eb;
+    }
+
+    body.theme-cny {
+      --bg: #fdf1f0;
+      --surface: #fffafa;
+      --text: #4a2323;
+      --muted: #8a5656;
+      --line: #993d3d;
+      --subtle-line: #e7c2be;
+      --hover-bg: #fae4e2;
+      --active-bg: #f4d3cf;
+      --btn-bg: #fffafa;
+      --btn-hover: #fae6e4;
+      --panel-tint: #fff6f5;
+      --accent-soft: #fae8e6;
+      --map-sea: #fdf3f2;
+      --map-land: #fffafa;
+      --map-land-inactive: #f7e9e7;
+      --map-town-stroke: #c48c8c;
+      --map-county-stroke: #993d3d;
+      --map-has-card: #fde2df;
+      --map-lit: #c93b3b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px 20px 88px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body.is-fs-locked {
+      overflow: hidden;
+    }
+
+    body.is-fs-locked .theme-switcher-wrap {
+      display: none !important;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 焦點樣式 */
+    .btn:focus-visible,
+    .tool-tab-btn:focus-visible,
+    .select-box:focus-visible,
+    .region-pill:focus-visible,
+    .weekday-pill:focus-visible,
+    .town-chip:focus-visible,
+    .theme-toggle-btn:focus-visible,
+    .theme-option-btn:focus-visible,
+    .town-path:focus-visible {
+      outline: 2px solid var(--line);
+      outline-offset: 2px;
+    }
+
+    /* 通用按鈕與選單 */
+    .btn {
+      appearance: none;
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      padding: 7px 14px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 4px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--btn-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8125rem;
+    }
+
+    .btn-primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.88;
+      background: var(--text);
+    }
+
+    .btn-magic {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      box-shadow: 0 2px 10px rgba(217, 119, 6, 0.22);
+    }
+
+    .btn-magic:hover:not(:disabled) {
+      opacity: 0.92;
+      background: var(--text);
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-danger {
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    .select-box {
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* 頂部導覽列 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid var(--line);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .tool-tabs {
+      display: inline-flex;
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .tool-tab-btn {
+      appearance: none;
+      border: none;
+      border-right: 1.5px solid var(--line);
+      background: var(--btn-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tool-tab-btn:last-child {
+      border-right: none;
+    }
+
+    .tool-tab-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .tool-tab-btn.is-active {
+      background: var(--active-bg);
+      font-weight: 800;
+      box-shadow: inset 0 -2.5px 0 var(--line);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .live-clock {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-right: 2px;
+    }
+
+    /* 共用投影控制列 */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-panel {
+      display: none;
+    }
+
+    .tool-panel.is-active {
+      display: block;
+    }
+
+    /* 主投影舞台 */
+    .projection-stage {
+      position: relative;
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      padding: 20px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .projection-stage.is-pseudo-fullscreen,
+    .projection-stage:fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      background: var(--bg);
+      padding: 64px 32px 28px;
+      overflow-y: auto;
+    }
+
+    .fs-controls {
+      display: none;
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 220;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .fs-controls > * {
+      pointer-events: auto;
+    }
+
+    .projection-stage.is-pseudo-fullscreen .fs-controls,
+    .projection-stage:fullscreen .fs-controls {
+      display: flex;
+    }
+
+    .fs-controls-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fs-mode-badge {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--subtle-line);
+      border-radius: 4px;
+      padding: 4px 10px;
+    }
+
+    /* ============ 分頁一：認識台灣（大圖古蹟介紹優先 + 真實可縮放鄉鎮地圖） ============ */
+    .tw-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 1. 頂部大圖古蹟介紹卡 */
+    .hero-landmark-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(300px, 1.05fr) 1fr;
+      gap: 22px;
+      align-items: stretch;
+      padding: 18px;
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel-tint);
+      overflow: hidden;
+      font-size: calc(1rem * var(--proj-scale, 1));
+    }
+
+    .projection-stage.is-pseudo-fullscreen .hero-landmark-card,
+    .projection-stage:fullscreen .hero-landmark-card {
+      font-size: calc(1.16rem * var(--proj-scale, 1));
+      gap: 28px;
+      padding: 24px;
+    }
+
+    .hero-landmark-card.is-magic-reveal::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(110deg, transparent 20%, rgba(251, 191, 36, 0.34) 48%, rgba(254, 240, 138, 0.45) 52%, transparent 80%);
+      animation: cardMagicSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes cardMagicSweep {
+      0% { transform: translateX(-110%); opacity: 0.9; }
+      100% { transform: translateX(120%); opacity: 0; }
+    }
+
+    .hero-photo-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 250px;
+      border: 1.5px solid var(--line);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--active-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+
+    .hero-photo-wrap:hover .hero-photo-img {
+      transform: scale(1.02);
+    }
+
+    .hero-photo-credit {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      background: rgba(17, 17, 17, 0.68);
+      color: #ffffff;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 3px;
+      max-width: calc(100% - 16px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hero-photo-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      background: var(--accent-soft);
+      color: var(--muted);
+    }
+
+    .hero-photo-fallback strong {
+      font-size: 1.15em;
+      color: var(--text);
+    }
+
+    .hero-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hero-top-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-size: 0.8em;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      color: var(--text);
+      background: var(--surface);
+      font-size: 0.92em;
+    }
+
+    .status-chip-lit {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: var(--surface);
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 1.72em;
+      line-height: 1.28;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .hero-essay {
+      margin: 0;
+      font-size: 1.03em;
+      line-height: 1.88;
+      font-weight: 500;
+      color: var(--text);
+      text-align: justify;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--subtle-line);
+    }
+
+    /* 2. 真實台灣鄉鎮互動地圖區塊 */
+    .map-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1.5px solid var(--subtle-line);
+      border-radius: 6px;
+      padding: 16px;
+      background: var(--surface);
+    }
+
+    .map-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .map-section-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .map-collapse-btn {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--panel-tint);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+
+    .map-collapse-btn:hover {
+      background: var(--hover-bg);
+    }
+
+    .map-collapse-meta {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .map-body-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .map-body-wrap.is-collapsed {
+      display: none;
+    }
+
+    .town-list-empty {
+      padding: 24px 12px;
+      text-align: center;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--muted);
+      border: 1.5px dashed var(--subtle-line);
+      border-radius: 5px;
+      background: var(--surface);
+    }
+
+    .region-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .region-pill {
+      appearance: none;
+      border: 1.5px solid var(--subtle-line);
+      background: var(--btn-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .region-pill:hover {
+      background: var(--hover-bg);
+    }
+
+    .region-pill.is-active {
+      border-color: var(--line);
+      background: var(--active-bg);
+      font-weight: 800;
+    }
+
+    .region-pill.is-upcoming {
+      opacity: 0.78;
+    }
+
+    .region-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .map-grid-wrap {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .map-viewport-box {
+      position: relative;
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      background: var(--map-sea);
+      overflow: hidden;
+      height: 540px;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .map-viewport-box.is-dragging {
+      cursor: grabbing;
+    }
+
+    .taiwan-real-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 縮放控制浮動列（＋／－／重設） */
+    .map-zoom-controls {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      padding: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .zoom-btn {
+      appearance: none;
+      width: 38px;
+      height: 30px;
+      border: 1px solid var(--subtle-line);
+      border-radius: 4px;
+      background: var(--btn-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .zoom-btn:hover {
+      background: var(--hover-bg);
+      border-color: var(--line);
+    }
+
+    .zoom-btn-text {
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .zoom-level-readout {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      padding: 1px 0;
+    }
+
+    .map-hint-badge {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      z-index: 10;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--subtle-line);
+      border-radius: 4px;
+      padding: 4px 9px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      pointer-events: none;
+      max-width: calc(100% - 24px);
+    }
+
+    .map-tooltip {
+      position: absolute;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+      background: var(--text);
+      color: var(--bg);
+      padding: 4px 9px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transform: translate(-50%, -130%);
+    }
+
+    .map-tooltip.is-visible {
+      display: block;
+    }
+
+    /* SVG 地理圖層樣式（vector-effect 保持縮放線寬清晰） */
+    .inset-box {
+      fill: var(--surface);
+      fill-opacity: 0.85;
+      stroke: var(--subtle-line);
+      stroke-width: 1.2;
+      stroke-dasharray: 4 3;
+      vector-effect: non-scaling-stroke;
+      rx: 4;
+    }
+
+    .inset-label {
+      fill: var(--muted);
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .town-path {
+      fill: var(--map-land-inactive);
+      stroke: var(--map-town-stroke);
+      stroke-width: 0.75;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      transition: fill 0.25s ease, fill-opacity 0.25s ease, stroke 0.2s ease, filter 0.3s ease;
+      cursor: pointer;
+    }
+
+    .town-path.is-north {
+      fill: var(--map-land);
+    }
+
+    .town-path.is-has-card {
+      fill: var(--map-has-card);
+    }
+
+    .town-path.is-lit {
+      fill: var(--map-lit);
+      fill-opacity: 0.76;
+      stroke: var(--surface);
+      stroke-width: 1.1;
+    }
+
+    .town-path:hover {
+      fill-opacity: 0.92;
+      stroke: var(--line);
+      stroke-width: 1.6;
+    }
+
+    .town-path.is-selected {
+      stroke: var(--line);
+      stroke-width: 2.3;
+    }
+
+    .town-path.is-dimmed {
+      opacity: 0.25;
+    }
+
+    .town-path.is-magic-lit {
+      animation: townMagicGlow 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes townMagicGlow {
+      0% {
+        fill: #fef08a;
+        fill-opacity: 1;
+        filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.95));
+      }
+      40% {
+        fill: #f59e0b;
+        fill-opacity: 0.98;
+        filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.9));
+      }
+      100% {
+        fill: var(--map-lit);
+        fill-opacity: 0.78;
+        filter: none;
+      }
+    }
+
+    .county-outline {
+      fill: none;
+      stroke: var(--map-county-stroke);
+      stroke-width: 1.35;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    .county-outline.is-dimmed {
+      opacity: 0.28;
+    }
+
+    .map-label-text {
+      fill: var(--text);
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: var(--surface);
+      stroke-width: 2.5px;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .map-label-text.is-subtle {
+      fill: var(--muted);
+      font-weight: 600;
+    }
+
+    /* 魔法特效 SVG 圖層（1.2 秒放慢版） */
+    .magic-ring {
+      fill: none;
+      stroke-width: 2.2;
+      vector-effect: non-scaling-stroke;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: magicRingExpand 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes magicRingExpand {
+      0% { opacity: 0.95; transform: scale(0.15); }
+      70% { opacity: 0.55; }
+      100% { opacity: 0; transform: scale(2.8); }
+    }
+
+    .magic-spark {
+      opacity: 0;
+      animation: magicSparkFly var(--spark-dur, 1.2s) cubic-bezier(0.16, 1, 0.3, 1) var(--spark-delay, 0s) forwards;
+    }
+
+    @keyframes magicSparkFly {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.2) rotate(0deg);
+      }
+      18% {
+        opacity: 1;
+        transform: translate(calc(var(--dx) * 0.3), calc(var(--dy) * 0.3)) scale(1.2) rotate(45deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(0.15) rotate(160deg);
+      }
+    }
+
+    /* 地圖右側：北部鄉鎮點亮清單與進度 */
+    .map-side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1.5px solid var(--subtle-line);
+      border-radius: 6px;
+      background: var(--panel-tint);
+      padding: 12px;
+      max-height: 540px;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--active-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--subtle-line);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--map-lit);
+      transition: width 0.35s ease;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--subtle-line);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      border: 1px solid var(--map-town-stroke);
+      display: inline-block;
+    }
+
+    .town-list-scroll {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+      flex: 1;
+    }
+
+    .town-chip {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--subtle-line);
+      border-radius: 4px;
+      padding: 7px 9px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .town-chip:hover {
+      background: var(--hover-bg);
+      border-color: var(--line);
+    }
+
+    .town-chip.is-selected {
+      border: 1.5px solid var(--line);
+      background: var(--active-bg);
+    }
+
+    .town-chip-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .town-chip-loc {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .town-chip-title {
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .town-chip-star {
+      font-size: 0.85rem;
+      flex-shrink: 0;
+      color: var(--muted);
+    }
+
+    .town-chip.is-lit .town-chip-star {
+      color: var(--gold);
+    }
+
+    /* ============ 分頁二＆三：成語與時事新聞 ============ */
+    .single-card-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .projection-stage.is-pseudo-fullscreen .single-card-wrap,
+    .projection-stage:fullscreen .single-card-wrap {
+      max-width: 1040px;
+    }
+
+    .knowledge-card {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      font-size: calc(1rem * var(--proj-scale, 1));
+    }
+
+    .projection-stage.is-pseudo-fullscreen .knowledge-card,
+    .projection-stage:fullscreen .knowledge-card {
+      font-size: calc(1.22rem * var(--proj-scale, 1));
+      gap: 20px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82em;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .card-headline {
+      margin: 0;
+      font-size: 1.75em;
+      line-height: 1.3;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .card-subline {
+      margin: 0;
+      font-size: 1.05em;
+      line-height: 1.55;
+      font-weight: 700;
+      color: var(--text);
+      padding: 10px 14px;
+      border-left: 4px solid var(--line);
+      background: var(--panel-tint);
+      border-radius: 0 4px 4px 0;
+    }
+
+    .points-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .points-list li {
+      display: grid;
+      grid-template-columns: 1.7em 1fr;
+      gap: 6px;
+      line-height: 1.68;
+      font-size: 1.05em;
+      font-weight: 500;
+    }
+
+    .point-num {
+      font-weight: 800;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .info-callout {
+      padding: 12px 15px;
+      border: 1.5px solid var(--subtle-line);
+      border-radius: 6px;
+      background: var(--panel-tint);
+      line-height: 1.6;
+      font-size: 0.96em;
+    }
+
+    .info-callout strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.88em;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .prompt-box {
+      padding: 13px 16px;
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      background: var(--accent-soft);
+      line-height: 1.58;
+      font-size: 1em;
+      font-weight: 600;
+    }
+
+    .prompt-box-label {
+      display: block;
+      font-size: 0.8em;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    .idiom-title-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid var(--line);
+    }
+
+    .idiom-heading {
+      margin: 0;
+      font-size: 2.35em;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      line-height: 1.45;
+    }
+
+    .idiom-heading ruby {
+      ruby-position: over;
+      margin-right: 0.08em;
+    }
+
+    .idiom-heading rt {
+      font-size: 0.34em;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .idiom-heading.hide-zhuyin rt {
+      display: none;
+    }
+
+    .idiom-origin {
+      font-size: 0.92em;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      padding: 5px 10px;
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      background: var(--btn-bg);
+    }
+
+    .weekday-pills {
+      display: inline-flex;
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .weekday-pill {
+      appearance: none;
+      border: none;
+      border-right: 1.5px solid var(--line);
+      background: var(--btn-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      cursor: pointer;
+    }
+
+    .weekday-pill:last-child {
+      border-right: none;
+    }
+
+    .weekday-pill.is-active {
+      background: var(--active-bg);
+      font-weight: 800;
+      box-shadow: inset 0 -2px 0 var(--line);
+    }
+
+    .fallback-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--line);
+      border-left: 5px solid var(--line);
+      border-radius: 6px;
+      background: var(--active-bg);
+      margin-bottom: 14px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    .fallback-banner.is-visible {
+      display: flex;
+    }
+
+    .source-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--subtle-line);
+      font-size: 0.82em;
+      color: var(--muted);
+    }
+
+    .source-link {
+      color: var(--text);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .state-message {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    /* 自訂確認視窗 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: var(--overlay);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 280;
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast-banner.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 右下角佈景主題切換 */
+    .theme-switcher-wrap {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .theme-toggle-btn {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .theme-popover-menu {
+      display: none;
+      flex-direction: column;
+      min-width: 132px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    .theme-popover-menu.is-open {
+      display: flex;
+    }
+
+    .theme-option-btn {
+      appearance: none;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-bottom: 1px solid var(--subtle-line);
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .theme-option-btn:last-child {
+      border-bottom: none;
+    }
+
+    .theme-option-btn:hover {
+      background: var(--hover-bg);
+    }
+
+    .theme-option-btn.is-active {
+      background: var(--active-bg);
+      font-weight: 800;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .magic-ring,
+      .magic-spark,
+      .town-path.is-magic-lit,
+      .hero-landmark-card.is-magic-reveal::after {
+        animation: none !important;
+      }
+    }
+
+    /* RWD */
+    @media (max-width: 920px) {
+      .hero-landmark-card {
+        grid-template-columns: 1fr;
+      }
+
+      .map-grid-wrap {
+        grid-template-columns: 1fr;
+      }
+
+      .map-viewport-box {
+        height: 440px;
+      }
+
+      .map-side-panel {
+        max-height: 290px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 12px 12px 84px;
+      }
+
+      .projection-stage {
+        padding: 12px;
+      }
+
+      .projection-stage.is-pseudo-fullscreen,
+      .projection-stage:fullscreen {
+        padding: 58px 14px 24px;
+      }
+
+      .hero-landmark-card {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .hero-photo-wrap {
+        min-height: 190px;
+      }
+
+      .hero-title {
+        font-size: 1.42em;
+      }
+
+      .map-viewport-box {
+        height: 360px;
+      }
+
+      .tool-tab-btn {
+        padding: 6px 10px;
+        font-size: 0.82rem;
+      }
+
+      .idiom-heading {
+        font-size: 1.85em;
+      }
+
+      .theme-switcher-wrap {
+        right: 12px;
+        bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="app-title">探索台灣🇹🇼</h1>
+      </div>
+      <div class="topbar-right">
+        <div id="liveClock" class="live-clock" aria-live="off"></div>
+        <a href="https://l52850999-ui.github.io/homework-tracker/" class="btn btn-sm" title="前往作業繳交登記表">作業登記表 ↗</a>
+        <a href="https://l52850999-ui.github.io/teaching-tool/" class="btn btn-sm" title="前往教學小工具">教學小工具 ↗</a>
+      </div>
+    </header>
+
+    <!-- 共用投影控制列 -->
+    <div class="stage-toolbar">
+      <div class="toolbar-group" id="tabSubControls"></div>
+      <div class="toolbar-group">
+        <select id="fontScaleSelect" class="select-box" aria-label="投影字體大小">
+          <option value="0.92">字體：標準</option>
+          <option value="1" selected>字體：大字</option>
+          <option value="1.18">字體：特大</option>
+        </select>
+        <button type="button" id="enterFsBtn" class="btn btn-sm">全螢幕投影</button>
+      </div>
+    </div>
+
+    <!-- 主投影舞台 -->
+    <main id="projectionStage" class="projection-stage">
+      <div class="fs-controls" aria-label="全螢幕投影控制列">
+        <div class="fs-controls-left">
+          <button type="button" id="exitFsBtn" class="btn btn-sm">退出全螢幕</button>
+          <select id="fsFontScaleSelect" class="select-box" aria-label="全螢幕字體大小">
+            <option value="0.92">字體：標準</option>
+            <option value="1" selected>字體：大字</option>
+            <option value="1.18">字體：特大</option>
+          </select>
+        </div>
+        <span id="fsModeBadge" class="fs-mode-badge">探索台灣🇹🇼</span>
+      </div>
+
+      <!-- 主畫面：探索台灣 -->
+      <section id="panelTaiwan" class="tool-panel is-active" aria-label="探索台灣">
+        <div id="taiwanPanelBody" class="state-message">正在載入真實台灣地圖與古蹟介紹…</div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 自訂重設確認彈窗 -->
+  <div id="resetModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-dialog">
+      <h2 id="resetModalTitle" class="modal-title">重設「探索台灣」點亮進度？</h2>
+      <p class="modal-body">將會清除目前瀏覽器記錄的已點亮鄉鎮進度，重新開始蒐集（不影響作業登記表與教學小工具資料）。</p>
+      <div class="modal-actions">
+        <button type="button" id="cancelResetBtn" class="btn btn-sm">取消</button>
+        <button type="button" id="confirmResetBtn" class="btn btn-sm btn-danger">確認重設</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- 右下角佈景主題切換 -->
+  <div class="theme-switcher-wrap">
+    <div id="themePopoverMenu" class="theme-popover-menu" role="menu" aria-label="選擇佈景主題">
+      <button type="button" class="theme-option-btn" data-theme="light" role="menuitem">淺色模式</button>
+      <button type="button" class="theme-option-btn" data-theme="dark" role="menuitem">深色模式</button>
+      <button type="button" class="theme-option-btn" data-theme="christmas" role="menuitem">聖誕節</button>
+      <button type="button" class="theme-option-btn" data-theme="newyear" role="menuitem">跨年</button>
+      <button type="button" class="theme-option-btn" data-theme="cny" role="menuitem">農曆新年</button>
+    </div>
+    <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-haspopup="true" aria-expanded="false">主題：淺色</button>
+  </div>
+
+  <script>
+    (() => {
+      // ===== 共用儲存鍵值 =====
+      const THEME_STORAGE_KEY = 'teacher_homework_theme_v1';
+      const ACTIVE_TAB_KEY = 'daily_knowledge_tab_v1';
+      const FONT_SCALE_KEY = 'daily_knowledge_scale_v1';
+      const ZHUYIN_KEY = 'daily_knowledge_zhuyin_v1';
+      const TAIWAN_PROGRESS_KEY = 'daily_knowledge_taiwan_v2';
+      const TAIWAN_MAP_COLLAPSED_KEY = 'daily_knowledge_map_collapsed_v1';
+
+      const THEME_LABELS = {
+        light: '主題：淺色',
+        dark: '主題：深色',
+        christmas: '主題：聖誕節',
+        newyear: '主題：跨年',
+        cny: '主題：農曆新年'
+      };
+      const THEME_COLORS = {
+        light: '#ffffff',
+        dark: '#000000',
+        christmas: '#f6faf7',
+        newyear: '#f3f5fa',
+        cny: '#fdf1f0'
+      };
+      const WEEKDAY_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
+      const FULL_VIEWBOX = { x: 0, y: 0, w: 800, h: 1000 };
+
+      // ===== 應用狀態 =====
+      const dataCache = { taiwanMap: null, taiwan: null, idioms: null, news: null };
+      let activeTab = 'taiwan';
+      let projScale = '1';
+      let showZhuyin = true;
+
+      // 認識台灣狀態
+      let twProgress = { unlockedTownIds: [], lastUnlockDate: '' };
+      let twRegionFilter = 'all'; // 'all' | 'north' | 'central' | 'south' | 'east' | 'islands'
+      let twSelectedTownId = null;
+      let twViewBox = { ...FULL_VIEWBOX };
+      let twViewBoxAnimId = null;
+      let twMapBuilt = false;
+      let twMapCollapsed = false;
+      let twMagicRevealCard = false;
+      let twPendingMagicTownId = null;
+      let twPendingMagicTimer = null;
+
+      // 地圖拖曳平移狀態
+      let isDraggingMap = false;
+      let dragMoved = false;
+      let dragStartClient = { x: 0, y: 0 };
+      let dragStartVb = null;
+
+      // 成語與時事狀態
+      let idiomIndex = 0;
+      let newsWeekday = 1;
+      let newsSimulateExpired = false;
+
+      // 全螢幕與 Wake Lock
+      let wakeLockSentinel = null;
+      let isPseudoFs = false;
+      let hadNativeFs = false;
+      let lastFsEnterAt = 0;
+      let toastTimer = null;
+
+      // ===== 安全儲存與日期工具 =====
+      function safeGetStorage(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function getTodayStr() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+
+      function getDayOfYear(date) {
+        const start = new Date(date.getFullYear(), 0, 0);
+        return Math.floor((date - start) / 86400000);
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toastBanner');
+        el.textContent = msg;
+        el.classList.add('is-visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('is-visible');
+        }, 2800);
+      }
+
+      // ===== 佈景主題 =====
+      function applyTheme(themeKey) {
+        const valid = Object.prototype.hasOwnProperty.call(THEME_LABELS, themeKey) ? themeKey : 'light';
+        document.body.classList.remove('dark', 'theme-christmas', 'theme-newyear', 'theme-cny');
+        if (valid === 'dark') document.body.classList.add('dark');
+        else if (valid === 'christmas') document.body.classList.add('theme-christmas');
+        else if (valid === 'newyear') document.body.classList.add('theme-newyear');
+        else if (valid === 'cny') document.body.classList.add('theme-cny');
+
+        document.getElementById('themeToggleBtn').textContent = THEME_LABELS[valid];
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', THEME_COLORS[valid] || '#ffffff');
+        document.querySelectorAll('.theme-option-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.theme === valid);
+        });
+        safeSetStorage(THEME_STORAGE_KEY, valid);
+      }
+
+      function setupThemeMenu() {
+        const toggleBtn = document.getElementById('themeToggleBtn');
+        const menu = document.getElementById('themePopoverMenu');
+        toggleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = menu.classList.toggle('is-open');
+          toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        menu.querySelectorAll('.theme-option-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            applyTheme(btn.dataset.theme);
+            menu.classList.remove('is-open');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.theme-switcher-wrap')) {
+            menu.classList.remove('is-open');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      // ===== 即時民國日期時鐘 =====
+      function updateLiveClock() {
+        const now = new Date();
+        const roc = now.getFullYear() - 1911;
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        const wd = WEEKDAY_NAMES[now.getDay() === 0 ? 6 : now.getDay() - 1];
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('liveClock').textContent = `民國 ${roc}/${m}/${d} (${wd}) ${hh}:${mm}`;
+      }
+
+      // ===== 全螢幕投影與 Wake Lock =====
+      function isStageFullscreen() {
+        const stage = document.getElementById('projectionStage');
+        return isPseudoFs || document.fullscreenElement === stage;
+      }
+
+      async function syncWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        const shouldLock = isStageFullscreen() && document.visibilityState === 'visible';
+        if (shouldLock && !wakeLockSentinel) {
+          try {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          } catch (err) {}
+        } else if (!shouldLock && wakeLockSentinel) {
+          try { await wakeLockSentinel.release(); } catch (err) {}
+          wakeLockSentinel = null;
+        }
+      }
+
+      function applyFontScale(scaleStr) {
+        const valid = ['0.92', '1', '1.18'].includes(scaleStr) ? scaleStr : '1';
+        projScale = valid;
+        document.getElementById('projectionStage').style.setProperty('--proj-scale', valid);
+        document.getElementById('fontScaleSelect').value = valid;
+        document.getElementById('fsFontScaleSelect').value = valid;
+        safeSetStorage(FONT_SCALE_KEY, valid);
+      }
+
+      function enterStageFullscreen() {
+        const stage = document.getElementById('projectionStage');
+        isPseudoFs = true;
+        hadNativeFs = false;
+        lastFsEnterAt = Date.now();
+        stage.classList.add('is-pseudo-fullscreen');
+        document.body.classList.add('is-fs-locked');
+        if (stage.requestFullscreen) {
+          stage.requestFullscreen().then(() => { hadNativeFs = true; }).catch(() => {});
+        }
+        syncWakeLock();
+      }
+
+      function exitStageFullscreen() {
+        const stage = document.getElementById('projectionStage');
+        isPseudoFs = false;
+        hadNativeFs = false;
+        stage.classList.remove('is-pseudo-fullscreen');
+        document.body.classList.remove('is-fs-locked');
+        if (document.fullscreenElement === stage && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        syncWakeLock();
+      }
+
+      document.addEventListener('fullscreenchange', () => {
+        const stage = document.getElementById('projectionStage');
+        if (document.fullscreenElement === stage) {
+          hadNativeFs = true;
+          syncWakeLock();
+        } else if (hadNativeFs && Date.now() - lastFsEnterAt > 250) {
+          exitStageFullscreen();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') syncWakeLock();
+      });
+
+      // ===== 延遲載入 JSON（支援預覽內嵌 fallback） =====
+      async function fetchJsonWithFallback(cacheKey, url) {
+        if (dataCache[cacheKey]) return dataCache[cacheKey];
+        const embedded = window.__DAILY_KNOWLEDGE_EMBEDDED__;
+        try {
+          const res = await fetch(url, { cache: 'no-cache' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          dataCache[cacheKey] = json;
+          return json;
+        } catch (err) {
+          if (embedded && embedded[cacheKey]) {
+            dataCache[cacheKey] = embedded[cacheKey];
+            return embedded[cacheKey];
+          }
+          throw err;
+        }
+      }
+
+      // ===== 分頁一：認識台灣（真實地圖縮放 + 區域特寫 + 北部鄉鎮點亮 + 魔法特效） =====
+      function loadTaiwanProgress() {
+        const raw = safeGetStorage(TAIWAN_PROGRESS_KEY);
+        if (!raw) return;
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.unlockedTownIds)) {
+            twProgress.unlockedTownIds = [...new Set(parsed.unlockedTownIds.map(String))];
+            twProgress.lastUnlockDate = typeof parsed.lastUnlockDate === 'string' ? parsed.lastUnlockDate : '';
+          }
+        } catch (err) {}
+      }
+
+      function saveTaiwanProgress() {
+        safeSetStorage(TAIWAN_PROGRESS_KEY, JSON.stringify(twProgress));
+      }
+
+      function getCardByTownId(townId) {
+        if (!dataCache.taiwan) return null;
+        return dataCache.taiwan.cards.find((c) => c.townId === townId) || null;
+      }
+
+      function getTownById(townId) {
+        if (!dataCache.taiwanMap) return null;
+        return dataCache.taiwanMap.towns.find((t) => t.id === townId) || null;
+      }
+
+      function getMapAspect() {
+        const box = document.getElementById('mapViewportBox');
+        if (box && box.clientWidth > 0 && box.clientHeight > 0) {
+          return Math.max(0.52, Math.min(1.35, box.clientHeight / box.clientWidth));
+        }
+        return FULL_VIEWBOX.h / FULL_VIEWBOX.w;
+      }
+
+      function getCurrentZoomFactor() {
+        return Math.max(1, FULL_VIEWBOX.h / twViewBox.h);
+      }
+
+      function clampViewBox(vb) {
+        const aspect = getMapAspect();
+        const maxH = FULL_VIEWBOX.h;
+        const minH = FULL_VIEWBOX.h / 12; // 最高放大 12x（看清台北／基隆每一個行政區）
+        const h = Math.max(minH, Math.min(maxH, vb.h));
+        const w = h / aspect;
+        const padX = Math.max(w * 0.35, 160);
+        const padY = Math.max(h * 0.15, 40);
+        const x = Math.max(-padX, Math.min(FULL_VIEWBOX.w - w + padX, vb.x));
+        const y = Math.max(-padY, Math.min(FULL_VIEWBOX.h - h + padY, vb.y));
+        return { x, y, w, h };
+      }
+
+      function syncMapLabelVisibility() {
+        const zoom = getCurrentZoomFactor();
+        const countyLabelsLayer = document.getElementById('countyLabelsLayer');
+        const townLabelsLayer = document.getElementById('townLabelsLayer');
+        if (!countyLabelsLayer || !townLabelsLayer) return;
+
+        const isNorthFocus = twRegionFilter === 'north' || (twRegionFilter === 'all' && zoom >= 1.95);
+        const showCountyLabels = twRegionFilter !== 'islands' && !isNorthFocus;
+        countyLabelsLayer.style.display = showCountyLabels ? 'block' : 'none';
+        townLabelsLayer.style.display = isNorthFocus ? 'block' : 'none';
+
+        const baseCountyFont = Math.max(5.5, Math.min(18, 17 / Math.pow(zoom, 0.78)));
+        countyLabelsLayer.style.fontSize = `${baseCountyFont.toFixed(1)}px`;
+
+        if (showCountyLabels) {
+          countyLabelsLayer.querySelectorAll('text[data-region]').forEach((lbl) => {
+            lbl.style.display = (twRegionFilter === 'all' || lbl.dataset.region === twRegionFilter) ? 'block' : 'none';
+          });
+        }
+
+        const baseTownFont = Math.max(2.4, Math.min(10.5, 15.5 / Math.pow(zoom, 0.85)));
+        townLabelsLayer.style.fontSize = `${baseTownFont.toFixed(1)}px`;
+
+        // 依縮放層級漸進顯示鄉鎮標籤：區域總覽先顯示大面積與已點亮／選中鄉鎮，避免台北盆地文字重疊
+        const litSet = new Set(twProgress.unlockedTownIds);
+        townLabelsLayer.querySelectorAll('text[data-town-id]').forEach((lbl) => {
+          const tid = lbl.dataset.townId;
+          const area = Number(lbl.dataset.area || 0);
+          const isImportant = tid === twSelectedTownId || litSet.has(tid);
+          const visible = zoom >= 4.2 || isImportant || (zoom >= 2.2 && area >= 520);
+          lbl.style.display = visible ? 'block' : 'none';
+        });
+      }
+
+      function setMapCollapsed(collapsed) {
+        twMapCollapsed = Boolean(collapsed);
+        safeSetStorage(TAIWAN_MAP_COLLAPSED_KEY, twMapCollapsed ? '1' : '0');
+        const body = document.getElementById('taiwanMapBody');
+        const btn = document.getElementById('mapCollapseBtn');
+        const titleSpan = document.getElementById('mapCollapseLabel');
+        if (body) body.classList.toggle('is-collapsed', twMapCollapsed);
+        if (btn) btn.setAttribute('aria-expanded', twMapCollapsed ? 'false' : 'true');
+        if (titleSpan) {
+          titleSpan.textContent = twMapCollapsed
+            ? '▸ 互動台灣鄉鎮地圖（點擊展開）'
+            : '▾ 互動台灣鄉鎮地圖（點擊收納）';
+        }
+        if (!twMapCollapsed) {
+          requestAnimationFrame(() => applyMapViewBox(twViewBox));
+        }
+      }
+
+      function scrollMapIntoFocus() {
+        if (twMapCollapsed) setMapCollapsed(false);
+        const viewportBox = document.getElementById('mapViewportBox') || document.getElementById('taiwanMapSection');
+        if (viewportBox && viewportBox.scrollIntoView) {
+          viewportBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      function applyMapViewBox(vb) {
+        twViewBox = clampViewBox(vb);
+        const svg = document.getElementById('taiwanRealSvg');
+        if (!svg) return;
+        svg.setAttribute('viewBox', `${twViewBox.x.toFixed(2)} ${twViewBox.y.toFixed(2)} ${twViewBox.w.toFixed(2)} ${twViewBox.h.toFixed(2)}`);
+
+        const zoom = getCurrentZoomFactor();
+        const readout = document.getElementById('zoomReadout');
+        if (readout) readout.textContent = `${zoom.toFixed(1)}x`;
+
+        syncMapLabelVisibility();
+      }
+
+      function animateViewBoxTo(targetBox, durationMs = 460, onComplete = null) {
+        const clampedTarget = clampViewBox(targetBox);
+        if (twViewBoxAnimId) {
+          cancelAnimationFrame(twViewBoxAnimId);
+          twViewBoxAnimId = null;
+        }
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced || durationMs <= 0) {
+          applyMapViewBox(clampedTarget);
+          if (typeof onComplete === 'function') onComplete();
+          return;
+        }
+        const start = { ...twViewBox };
+        const t0 = performance.now();
+        function step(now) {
+          const p = Math.min(1, (now - t0) / durationMs);
+          const e = 1 - Math.pow(1 - p, 3);
+          applyMapViewBox({
+            x: start.x + (clampedTarget.x - start.x) * e,
+            y: start.y + (clampedTarget.y - start.y) * e,
+            w: start.w + (clampedTarget.w - start.w) * e,
+            h: start.h + (clampedTarget.h - start.h) * e
+          });
+          if (p < 1) {
+            twViewBoxAnimId = requestAnimationFrame(step);
+          } else {
+            twViewBoxAnimId = null;
+            if (typeof onComplete === 'function') onComplete();
+          }
+        }
+        twViewBoxAnimId = requestAnimationFrame(step);
+      }
+
+      function boxToAspectViewBox([bx, by, bw, bh], padRatio = 0.1) {
+        const aspect = getMapAspect();
+        const pw = bw * (1 + padRatio * 2);
+        const ph = bh * (1 + padRatio * 2);
+        let h = ph;
+        let w = h / aspect;
+        if (w < pw) {
+          w = pw;
+          h = w * aspect;
+        }
+        const cx = bx + bw / 2;
+        const cy = by + bh / 2;
+        return clampViewBox({ x: cx - w / 2, y: cy - h / 2, w, h });
+      }
+
+      function zoomMapByFactor(factor, anchorSvgPoint) {
+        const aspect = getMapAspect();
+        const targetH = twViewBox.h / factor;
+        const clampedH = Math.max(FULL_VIEWBOX.h / 12, Math.min(FULL_VIEWBOX.h, targetH));
+        const clampedW = clampedH / aspect;
+        const ax = anchorSvgPoint ? anchorSvgPoint.x : twViewBox.x + twViewBox.w / 2;
+        const ay = anchorSvgPoint ? anchorSvgPoint.y : twViewBox.y + twViewBox.h / 2;
+        const rx = (ax - twViewBox.x) / twViewBox.w;
+        const ry = (ay - twViewBox.y) / twViewBox.h;
+        applyMapViewBox({
+          x: ax - rx * clampedW,
+          y: ay - ry * clampedH,
+          w: clampedW,
+          h: clampedH
+        });
+      }
+
+      function focusRegionView(regionId) {
+        twRegionFilter = regionId;
+        const mapData = dataCache.taiwanMap;
+        if (!mapData) return;
+
+        syncTaiwanUiStates();
+        if (regionId === 'all') {
+          animateViewBoxTo(boxToAspectViewBox([0, 0, 800, 1000], 0), 460);
+        } else {
+          const regionObj = mapData.regions.find((r) => r.id === regionId);
+          if (regionObj && regionObj.bbox) {
+            animateViewBoxTo(boxToAspectViewBox(regionObj.bbox, 0.06), 480);
+          }
+          if (regionId !== 'north') {
+            showToast(`已切換至「${regionObj ? regionObj.name : ''}」特寫（目前優先開放點亮北部鄉鎮）`);
+          }
+        }
+      }
+
+      function focusTownCloseUp(town, onComplete = null, targetZoom = null) {
+        if (!town || !town.bbox) {
+          if (typeof onComplete === 'function') onComplete();
+          return;
+        }
+        const cx = town.cx;
+        const cy = town.cy;
+        if (typeof targetZoom === 'number' && targetZoom > 0) {
+          const aspect = getMapAspect();
+          const h = FULL_VIEWBOX.h / targetZoom;
+          const w = h / aspect;
+          animateViewBoxTo({ x: cx - w / 2, y: cy - h / 2, w, h }, 500, onComplete);
+          return;
+        }
+        const minSpan = 115; // 避免極小市區縮放過度
+        const bw = Math.max(town.bbox[2], minSpan);
+        const bh = Math.max(town.bbox[3], minSpan);
+        animateViewBoxTo(boxToAspectViewBox([cx - bw / 2, cy - bh / 2, bw, bh], 0.34), 460, onComplete);
+      }
+
+      // ===== 魔法點亮特效（1.2 秒放慢版：星塵＋同心光環＋鄉鎮流光） =====
+      function playMagicUnlockEffect(town) {
+        const fxLayer = document.getElementById('magicFxLayer');
+        const townPath = document.querySelector(`.town-path[data-town-id="${town.id}"]`);
+        if (townPath) {
+          townPath.classList.add('is-lit');
+          townPath.classList.remove('is-magic-lit');
+          void townPath.getBoundingClientRect();
+          townPath.classList.add('is-magic-lit');
+          setTimeout(() => townPath.classList.remove('is-magic-lit'), 1300);
+        }
+
+        if (!fxLayer) return;
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) return;
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const burst = document.createElementNS(ns, 'g');
+        const unit = Math.max(4.5, twViewBox.w * 0.065);
+        const cx = town.cx;
+        const cy = town.cy;
+
+        // 1. 三層交錯擴散魔法光環（1.2 秒）
+        const ringColors = ['#fbbf24', '#38bdf8', '#fef08a'];
+        ringColors.forEach((col, i) => {
+          const ring = document.createElementNS(ns, 'circle');
+          ring.setAttribute('cx', cx);
+          ring.setAttribute('cy', cy);
+          ring.setAttribute('r', (unit * (0.65 + i * 0.25)).toFixed(1));
+          ring.setAttribute('class', 'magic-ring');
+          ring.style.stroke = col;
+          ring.style.animationDelay = `${(i * 0.14).toFixed(2)}s`;
+          burst.appendChild(ring);
+        });
+
+        // 2. 18 顆四角魔法星與星塵微粒（約 1.2 秒慢速綻放）
+        const sparkColors = ['#fbbf24', '#fef08a', '#38bdf8', '#60a5fa', '#f59e0b', '#ffffff'];
+        const sparkCount = 18;
+        for (let i = 0; i < sparkCount; i++) {
+          const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() * 0.28 - 0.14);
+          const dist = unit * (1.2 + Math.random() * 1.9);
+          const dx = Math.cos(angle) * dist;
+          const dy = Math.sin(angle) * dist - unit * 0.25;
+          const size = unit * (i % 2 === 0 ? 0.22 : 0.13);
+          const color = sparkColors[i % sparkColors.length];
+
+          const wrapper = document.createElementNS(ns, 'g');
+          wrapper.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
+
+          const el = i % 2 === 0
+            ? document.createElementNS(ns, 'path')
+            : document.createElementNS(ns, 'circle');
+
+          if (i % 2 === 0) {
+            const s = size;
+            const m = s * 0.28;
+            el.setAttribute('d', `M0,${-s} L${m},${-m} L${s},0 L${m},${m} L0,${s} L${-m},${m} L${-s},0 L${-m},${-m} Z`);
+          } else {
+            el.setAttribute('r', size.toFixed(2));
+          }
+          el.setAttribute('fill', color);
+          el.setAttribute('class', 'magic-spark');
+          el.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+          el.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+          el.style.setProperty('--spark-dur', `${(1.12 + Math.random() * 0.22).toFixed(2)}s`);
+          el.style.setProperty('--spark-delay', `${(Math.random() * 0.16).toFixed(2)}s`);
+
+          wrapper.appendChild(el);
+          burst.appendChild(wrapper);
+        }
+
+        fxLayer.appendChild(burst);
+        setTimeout(() => {
+          if (burst.parentNode) burst.parentNode.removeChild(burst);
+        }, 1850);
+      }
+
+      function unlockTaiwanTown(townId, isCatchUp) {
+        const card = getCardByTownId(townId);
+        const town = getTownById(townId);
+        if (!card || !town) return;
+
+        if (twPendingMagicTimer) {
+          clearTimeout(twPendingMagicTimer);
+          twPendingMagicTimer = null;
+        }
+
+        const alreadyLit = twProgress.unlockedTownIds.includes(townId);
+        if (!alreadyLit) {
+          twProgress.unlockedTownIds.push(townId);
+          if (!isCatchUp) twProgress.lastUnlockDate = getTodayStr();
+          saveTaiwanProgress();
+        }
+
+        twSelectedTownId = townId;
+        twRegionFilter = card.region || 'north';
+        twMagicRevealCard = true;
+        // 暫緩 0.5 秒再上色與播特效，讓觀眾到達地圖後親眼看見由暗點亮的瞬間
+        twPendingMagicTownId = townId;
+
+        // 1. 確保地圖展開，更新卡片與區域狀態
+        setMapCollapsed(false);
+        renderTaiwanHeroCard();
+        syncTaiwanUiStates();
+
+        // 2. 平滑捲動到地圖並放大至 12.0x 特寫對應鄉鎮，就定位後暫停 0.5 秒再播 1.2 秒魔法特效
+        requestAnimationFrame(() => {
+          scrollMapIntoFocus();
+          focusTownCloseUp(town, () => {
+            twPendingMagicTimer = setTimeout(() => {
+              twPendingMagicTimer = null;
+              twPendingMagicTownId = null;
+              playMagicUnlockEffect(town);
+              syncTaiwanUiStates();
+            }, 500);
+          }, 12);
+        });
+
+        showToast(`✨ 已點亮「${card.countyName}・${card.townName}」：${card.title}`);
+      }
+
+      // 探索更多：隨機切換一則未點亮的地方介紹（不直接點亮，讀完後按點亮鈕才點亮）
+      function exploreRandomNorthernTown() {
+        const twData = dataCache.taiwan;
+        if (!twData || twData.cards.length === 0) return;
+
+        const litSet = new Set(twProgress.unlockedTownIds);
+        const unlitPool = twData.cards.filter((c) => !litSet.has(c.townId));
+        let candidates = unlitPool.filter((c) => c.townId !== twSelectedTownId);
+        if (candidates.length === 0 && unlitPool.length > 0) {
+          candidates = unlitPool;
+        }
+        if (candidates.length === 0) {
+          // 全部已點亮時，隨機切換其他已點亮古蹟重溫
+          candidates = twData.cards.filter((c) => c.townId !== twSelectedTownId);
+          if (candidates.length === 0) candidates = twData.cards;
+        }
+
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        twSelectedTownId = picked.townId;
+        renderTaiwanHeroCard();
+        syncTaiwanUiStates();
+
+        const heroEl = document.getElementById('taiwanHeroSlot');
+        if (heroEl && heroEl.scrollIntoView) {
+          heroEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        const isLit = litSet.has(picked.townId);
+        showToast(
+          isLit
+            ? `重溫已點亮古蹟：${picked.countyName}${picked.townName}・${picked.title}`
+            : `探索新地點：${picked.countyName}${picked.townName}（讀完後按點亮按鈕即可收藏！）`
+        );
+      }
+
+      function renderTaiwanHeroCard() {
+        const heroSlot = document.getElementById('taiwanHeroSlot');
+        const twData = dataCache.taiwan;
+        if (!heroSlot || !twData || twData.cards.length === 0) return;
+
+        const litSet = new Set(twProgress.unlockedTownIds);
+        let card = twSelectedTownId ? getCardByTownId(twSelectedTownId) : null;
+        if (!card) {
+          const lastLitId = twProgress.unlockedTownIds[twProgress.unlockedTownIds.length - 1];
+          card = (lastLitId && getCardByTownId(lastLitId)) || twData.cards[0];
+          twSelectedTownId = card.townId;
+        }
+
+        const isLit = litSet.has(card.townId);
+        const todayUnlocked = twProgress.lastUnlockDate === getTodayStr();
+
+        heroSlot.innerHTML = '';
+        const article = document.createElement('article');
+        article.className = 'hero-landmark-card' + (twMagicRevealCard ? ' is-magic-reveal' : '');
+        twMagicRevealCard = false;
+
+        // 左側大圖實景
+        const photoWrap = document.createElement('div');
+        photoWrap.className = 'hero-photo-wrap';
+
+        const buildHeroFallback = () => {
+          photoWrap.innerHTML = '';
+          const fb = document.createElement('div');
+          fb.className = 'hero-photo-fallback';
+          fb.innerHTML = `
+            <svg width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M8 52H56M14 52V28L32 14L50 28V52M24 52V36H40V52M22 24H42" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <strong>${card.title}</strong>
+            <span>${card.countyName}・${card.townName}（${card.era}）</span>
+          `;
+          const retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'btn btn-sm';
+          retryBtn.style.marginTop = '4px';
+          retryBtn.textContent = '重新載入圖片';
+          retryBtn.addEventListener('click', () => mountHeroImg(0));
+          fb.appendChild(retryBtn);
+          photoWrap.appendChild(fb);
+        };
+
+        const getHeroCandidates = (url) => {
+          const list = [];
+          if (!url) return list;
+          list.push(url);
+          const thumbMatch = url.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/thumb\/([^/]+\/[^/]+\/[^/]+)\/\d+px-[^?]+$/);
+          if (thumbMatch) {
+            list.push(`${thumbMatch[1]}/${thumbMatch[2]}`);
+            list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
+          } else if (url.includes('https://upload.wikimedia.org/wikipedia/commons/')) {
+            list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
+          }
+          return list;
+        };
+
+        const heroCandidates = getHeroCandidates(card.imageUrl);
+        const mountHeroImg = (attemptIdx) => {
+          photoWrap.innerHTML = '';
+          if (attemptIdx >= heroCandidates.length) {
+            buildHeroFallback();
+            return;
+          }
+          const img = document.createElement('img');
+          img.className = 'hero-photo-img';
+          img.src = heroCandidates[attemptIdx];
+          img.alt = `${card.countyName}${card.townName}：${card.title}`;
+          img.loading = 'eager';
+          img.decoding = 'async';
+          img.referrerPolicy = 'no-referrer';
+          img.addEventListener('error', () => mountHeroImg(attemptIdx + 1), { once: true });
+          photoWrap.appendChild(img);
+
+          if (card.imageCredit) {
+            const credit = document.createElement('span');
+            credit.className = 'hero-photo-credit';
+            credit.textContent = card.imageCredit;
+            photoWrap.appendChild(credit);
+          }
+        };
+
+        mountHeroImg(0);
+        article.appendChild(photoWrap);
+
+        // 右側標題、中繼標籤、150-200 字短文、Google 地圖與點亮／探索按鈕
+        const content = document.createElement('div');
+        content.className = 'hero-content';
+
+        const topWrap = document.createElement('div');
+        topWrap.style.display = 'flex';
+        topWrap.style.flexDirection = 'column';
+        topWrap.style.gap = '10px';
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'hero-top-meta';
+
+        const locChip = document.createElement('span');
+        locChip.className = 'tag-chip';
+        locChip.textContent = `北部・${card.countyName} ${card.townName}`;
+        metaRow.appendChild(locChip);
+
+        const catChip = document.createElement('span');
+        catChip.className = 'tag-chip';
+        catChip.textContent = card.category;
+        metaRow.appendChild(catChip);
+
+        const statusChip = document.createElement('span');
+        statusChip.className = 'tag-chip' + (isLit ? ' status-chip-lit' : '');
+        statusChip.textContent = isLit ? '✦ 已點亮' : '尚未點亮';
+        metaRow.appendChild(statusChip);
+
+        const eraSpan = document.createElement('span');
+        eraSpan.textContent = card.era;
+        metaRow.appendChild(eraSpan);
+        topWrap.appendChild(metaRow);
+
+        const titleEl = document.createElement('h2');
+        titleEl.className = 'hero-title';
+        titleEl.textContent = card.title;
+        topWrap.appendChild(titleEl);
+
+        const essayEl = document.createElement('p');
+        essayEl.className = 'hero-essay';
+        essayEl.textContent = card.essay;
+        topWrap.appendChild(essayEl);
+
+        content.appendChild(topWrap);
+
+        const actions = document.createElement('div');
+        actions.className = 'hero-actions';
+
+        if (!isLit) {
+          const lightThisBtn = document.createElement('button');
+          lightThisBtn.type = 'button';
+          lightThisBtn.id = 'magicUnlockCurrentBtn';
+          lightThisBtn.className = 'btn btn-magic';
+          lightThisBtn.textContent = `✦ 點亮「${card.countyName}${card.townName}」`;
+          lightThisBtn.addEventListener('click', () => {
+            unlockTaiwanTown(card.townId, todayUnlocked);
+          });
+          actions.appendChild(lightThisBtn);
+        }
+
+        const exploreBtn = document.createElement('button');
+        exploreBtn.type = 'button';
+        exploreBtn.id = 'exploreMoreBtn';
+        exploreBtn.className = isLit ? 'btn btn-primary' : 'btn btn-sm';
+        exploreBtn.textContent = '探索更多';
+        exploreBtn.addEventListener('click', exploreRandomNorthernTown);
+        actions.appendChild(exploreBtn);
+
+        const gmapLink = document.createElement('a');
+        gmapLink.id = 'landmarkGoogleMapLink';
+        gmapLink.className = 'btn btn-sm';
+        gmapLink.href = card.googleMapsUrl;
+        gmapLink.target = '_blank';
+        gmapLink.rel = 'noopener noreferrer';
+        gmapLink.textContent = '📍 Google 地圖 ↗';
+        actions.appendChild(gmapLink);
+
+        const locateBtn = document.createElement('button');
+        locateBtn.type = 'button';
+        locateBtn.id = 'locateOnMapBtn';
+        locateBtn.className = 'btn btn-sm';
+        locateBtn.textContent = '在地圖上查看位置';
+        locateBtn.addEventListener('click', () => {
+          const town = getTownById(card.townId);
+          twRegionFilter = card.region || 'north';
+          setMapCollapsed(false);
+          syncTaiwanUiStates();
+          requestAnimationFrame(() => {
+            scrollMapIntoFocus();
+            if (town) focusTownCloseUp(town);
+          });
+        });
+        actions.appendChild(locateBtn);
+
+        content.appendChild(actions);
+        article.appendChild(content);
+        heroSlot.appendChild(article);
+      }
+
+      function buildRealTaiwanSvg() {
+        const mapData = dataCache.taiwanMap;
+        const twData = dataCache.taiwan;
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.id = 'taiwanRealSvg';
+        svg.setAttribute('class', 'taiwan-real-svg');
+        svg.setAttribute('viewBox', `${twViewBox.x} ${twViewBox.y} ${twViewBox.w} ${twViewBox.h}`);
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', '真實台灣 22 縣市與 367 鄉鎮市區互動縮放地圖');
+
+        // 1. 離島虛線框
+        const insetLayer = document.createElementNS(ns, 'g');
+        insetLayer.id = 'insetLayer';
+        mapData.insets.forEach((box) => {
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', box.x);
+          rect.setAttribute('y', box.y);
+          rect.setAttribute('width', box.w);
+          rect.setAttribute('height', box.h);
+          rect.setAttribute('class', 'inset-box');
+          insetLayer.appendChild(rect);
+
+          const txt = document.createElementNS(ns, 'text');
+          txt.setAttribute('x', box.x + 8);
+          txt.setAttribute('y', box.y + 18);
+          txt.setAttribute('class', 'inset-label');
+          txt.style.fontSize = '13px';
+          txt.textContent = box.title;
+          insetLayer.appendChild(txt);
+        });
+        svg.appendChild(insetLayer);
+
+        // 2. 全部 367 鄉鎮市區真實輪廓圖層
+        const cardTownSet = new Set(twData.cards.map((c) => c.townId));
+        const townsLayer = document.createElementNS(ns, 'g');
+        townsLayer.id = 'townsLayer';
+
+        mapData.towns.forEach((town) => {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', town.d);
+          path.setAttribute('class', 'town-path' + (town.region === 'north' ? ' is-north' : ''));
+          path.setAttribute('data-town-id', town.id);
+          path.setAttribute('data-region', town.region);
+          path.setAttribute('tabindex', town.region === 'north' ? '0' : '-1');
+          path.setAttribute('role', 'button');
+          path.setAttribute('aria-label', `${town.countyName}${town.name}`);
+
+          const onTownClick = () => {
+            if (dragMoved) return;
+            if (town.region !== 'north') {
+              const rObj = mapData.regions.find((r) => r.id === town.region);
+              focusRegionView(town.region);
+              showToast(`${town.countyName}${town.name}（${rObj ? rObj.name : ''}內容陸續建置中）`);
+              return;
+            }
+            const card = getCardByTownId(town.id);
+            const isLit = twProgress.unlockedTownIds.includes(town.id);
+            if (card && isLit) {
+              twSelectedTownId = town.id;
+              twRegionFilter = 'north';
+              renderTaiwanHeroCard();
+              syncTaiwanUiStates();
+              focusTownCloseUp(town);
+              const heroEl = document.getElementById('taiwanHeroSlot');
+              if (heroEl) heroEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else if (card && !isLit) {
+              // 維持神秘感：點未點亮的北部鄉鎮不提前劇透古蹟內容，提示透過點亮揭曉
+              focusTownCloseUp(town);
+              showToast(`「${town.countyName}${town.name}」尚未點亮，點擊「✦ 點亮」揭曉今日驚喜！`);
+            } else {
+              focusTownCloseUp(town);
+              showToast(`${town.countyName}${town.name}（故事卡籌備中）`);
+            }
+          };
+
+          path.addEventListener('click', onTownClick);
+          path.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onTownClick();
+            }
+          });
+          path.addEventListener('pointerenter', () => {
+            const tip = document.getElementById('mapTooltip');
+            if (!tip) return;
+            const card = getCardByTownId(town.id);
+            const lit = twProgress.unlockedTownIds.includes(town.id);
+            if (card && lit) {
+              tip.textContent = `${town.countyName}・${town.name}｜${card.title} ✦`;
+            } else if (town.region === 'north') {
+              tip.textContent = `${town.countyName}・${town.name}（尚未點亮）`;
+            } else {
+              tip.textContent = `${town.countyName}・${town.name}`;
+            }
+            tip.classList.add('is-visible');
+          });
+          path.addEventListener('pointermove', (e) => {
+            const tip = document.getElementById('mapTooltip');
+            const box = document.getElementById('mapViewportBox');
+            if (!tip || !box) return;
+            const rect = box.getBoundingClientRect();
+            tip.style.left = `${e.clientX - rect.left}px`;
+            tip.style.top = `${e.clientY - rect.top}px`;
+          });
+          path.addEventListener('pointerleave', () => {
+            const tip = document.getElementById('mapTooltip');
+            if (tip) tip.classList.remove('is-visible');
+          });
+
+          townsLayer.appendChild(path);
+        });
+        svg.appendChild(townsLayer);
+
+        // 3. 22 縣市外框線（疊加於鄉鎮界線之上保持清晰）
+        const countiesLayer = document.createElementNS(ns, 'g');
+        countiesLayer.id = 'countiesLayer';
+        mapData.counties.forEach((c) => {
+          const p = document.createElementNS(ns, 'path');
+          p.setAttribute('d', c.d);
+          p.setAttribute('class', 'county-outline');
+          p.setAttribute('data-region', c.region);
+          countiesLayer.appendChild(p);
+        });
+        svg.appendChild(countiesLayer);
+
+        // 4. 縣市標籤層（全臺或中南東區域特寫時顯示）
+        const countyLabelsLayer = document.createElementNS(ns, 'g');
+        countyLabelsLayer.id = 'countyLabelsLayer';
+        mapData.counties.forEach((c) => {
+          if (c.region === 'islands') return; // 離島框上方已有標題
+          const lbl = document.createElementNS(ns, 'text');
+          lbl.setAttribute('x', c.cx);
+          lbl.setAttribute('y', c.cy);
+          lbl.setAttribute('data-region', c.region);
+          lbl.setAttribute('class', 'map-label-text' + (c.region === 'north' ? '' : ' is-subtle'));
+          lbl.textContent = c.name.replace(/[縣市]$/, '');
+          countyLabelsLayer.appendChild(lbl);
+        });
+        svg.appendChild(countyLabelsLayer);
+
+        // 5. 北部鄉鎮標籤層（放大特寫北部時分層顯示，避免重疊）
+        const townLabelsLayer = document.createElementNS(ns, 'g');
+        townLabelsLayer.id = 'townLabelsLayer';
+        townLabelsLayer.style.display = 'none';
+        mapData.towns.filter((t) => t.region === 'north').forEach((t) => {
+          const lbl = document.createElementNS(ns, 'text');
+          lbl.setAttribute('x', t.cx);
+          lbl.setAttribute('y', t.cy);
+          lbl.setAttribute('data-town-id', t.id);
+          lbl.setAttribute('data-area', String(Math.round((t.bbox[2] || 0) * (t.bbox[3] || 0))));
+          lbl.setAttribute('class', 'map-label-text' + (cardTownSet.has(t.id) ? '' : ' is-subtle'));
+          lbl.textContent = t.name;
+          townLabelsLayer.appendChild(lbl);
+        });
+        svg.appendChild(townLabelsLayer);
+
+        // 6. 魔法特效層（永遠在最上層）
+        const fxLayer = document.createElementNS(ns, 'g');
+        fxLayer.id = 'magicFxLayer';
+        svg.appendChild(fxLayer);
+
+        return svg;
+      }
+
+      function setupMapInteractions(viewportBox) {
+        // 滑鼠滾輪以游標為中心平滑縮放
+        viewportBox.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const svg = document.getElementById('taiwanRealSvg');
+          if (!svg) return;
+          const rect = viewportBox.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width;
+          const ny = (e.clientY - rect.top) / rect.height;
+          const anchor = {
+            x: twViewBox.x + nx * twViewBox.w,
+            y: twViewBox.y + ny * twViewBox.h
+          };
+          const factor = e.deltaY < 0 ? 1.24 : 1 / 1.24;
+          zoomMapByFactor(factor, anchor);
+        }, { passive: false });
+
+        // 拖曳平移（滑鼠＋觸控）
+        viewportBox.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.map-zoom-controls')) return;
+          isDraggingMap = true;
+          dragMoved = false;
+          dragStartClient = { x: e.clientX, y: e.clientY };
+          dragStartVb = { ...twViewBox };
+          viewportBox.classList.add('is-dragging');
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!isDraggingMap || !dragStartVb) return;
+          const dxPx = e.clientX - dragStartClient.x;
+          const dyPx = e.clientY - dragStartClient.y;
+          if (Math.hypot(dxPx, dyPx) > 4) dragMoved = true;
+          if (!dragMoved) return;
+          const rect = viewportBox.getBoundingClientRect();
+          const scale = Math.max(dragStartVb.w / rect.width, dragStartVb.h / rect.height);
+          applyMapViewBox({
+            x: dragStartVb.x - dxPx * scale,
+            y: dragStartVb.y - dyPx * scale,
+            w: dragStartVb.w,
+            h: dragStartVb.h
+          });
+        });
+
+        window.addEventListener('pointerup', () => {
+          if (!isDraggingMap) return;
+          isDraggingMap = false;
+          viewportBox.classList.remove('is-dragging');
+          setTimeout(() => { dragMoved = false; }, 30);
+        });
+      }
+
+      function syncTaiwanUiStates() {
+        const twData = dataCache.taiwan;
+        const mapData = dataCache.taiwanMap;
+        if (!twData || !mapData) return;
+
+        const litSet = new Set(twProgress.unlockedTownIds);
+        const totalAllCards = twData.cards.length;
+        const litAllCount = twData.cards.filter((c) => litSet.has(c.townId)).length;
+        const todayUnlocked = twProgress.lastUnlockDate === getTodayStr();
+        const allLit = litAllCount >= totalAllCards;
+
+        // 1. 頂部工具列按鈕（先閱讀再點亮；探索更多只切換介紹不直接點亮）
+        if (activeTab === 'taiwan') {
+          const subControls = document.getElementById('tabSubControls');
+          subControls.innerHTML = '';
+
+          const exploreToolbarBtn = document.createElement('button');
+          exploreToolbarBtn.type = 'button';
+          exploreToolbarBtn.id = 'toolbarExploreBtn';
+          exploreToolbarBtn.className = 'btn btn-sm';
+          exploreToolbarBtn.textContent = '探索更多';
+          exploreToolbarBtn.addEventListener('click', exploreRandomNorthernTown);
+          subControls.appendChild(exploreToolbarBtn);
+
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.id = 'openResetModalBtn';
+          resetBtn.className = 'btn btn-sm';
+          resetBtn.textContent = '重設進度';
+          resetBtn.disabled = litAllCount === 0;
+          resetBtn.addEventListener('click', openResetModal);
+          subControls.appendChild(resetBtn);
+        }
+
+        // 2. 區域按鈕 active 狀態 & 收納列摘要
+        document.querySelectorAll('.region-pill[data-region-btn]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.regionBtn === twRegionFilter);
+        });
+        const collapseMeta = document.getElementById('mapCollapseMeta');
+        if (collapseMeta) {
+          collapseMeta.textContent = `已點亮 ${litAllCount} 處`;
+        }
+
+        // 3. 區域裁切：選北／中／南／東／離島時僅顯示該區域，選全臺總覽時顯示全臺
+        document.querySelectorAll('.town-path').forEach((path) => {
+          const tid = path.dataset.townId;
+          const reg = path.dataset.region;
+          const inRegion = twRegionFilter === 'all' || reg === twRegionFilter;
+          path.style.display = inRegion ? '' : 'none';
+          path.classList.toggle('is-lit', litSet.has(tid) && tid !== twPendingMagicTownId);
+          path.classList.toggle('is-selected', tid === twSelectedTownId);
+        });
+
+        document.querySelectorAll('.county-outline').forEach((line) => {
+          const reg = line.dataset.region;
+          line.style.display = (twRegionFilter === 'all' || reg === twRegionFilter) ? '' : 'none';
+        });
+
+        const insetLayer = document.getElementById('insetLayer');
+        if (insetLayer) {
+          insetLayer.style.display = (twRegionFilter === 'all' || twRegionFilter === 'islands') ? '' : 'none';
+        }
+        syncMapLabelVisibility();
+
+        // 4. 依目前選取區域同步切換右側「已點亮」古蹟清單（維持神秘感，未點亮不顯示）
+        const activeRegionObj = twRegionFilter === 'all'
+          ? null
+          : mapData.regions.find((r) => r.id === twRegionFilter);
+        const regionLabel = activeRegionObj ? activeRegionObj.name : '全臺';
+        const regionCards = twRegionFilter === 'all'
+          ? twData.cards
+          : twData.cards.filter((c) => c.region === twRegionFilter);
+        const regionLitCards = regionCards.filter((c) => litSet.has(c.townId));
+
+        const metaEl = document.getElementById('twProgressMeta');
+        const fillEl = document.getElementById('twProgressFill');
+        if (regionCards.length > 0) {
+          const pct = Math.round((regionLitCards.length / regionCards.length) * 100);
+          if (metaEl) metaEl.innerHTML = `<span>${regionLabel}已點亮 ${regionLitCards.length} / ${regionCards.length} 處</span><span>${pct}%</span>`;
+          if (fillEl) fillEl.style.width = `${pct}%`;
+        } else {
+          if (metaEl) metaEl.innerHTML = `<span>${regionLabel}已點亮 0 處</span><span>籌備中</span>`;
+          if (fillEl) fillEl.style.width = '0%';
+        }
+
+        const listEl = document.getElementById('twTownListScroll');
+        if (listEl) {
+          listEl.innerHTML = '';
+          if (regionLitCards.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'town-list-empty';
+            empty.textContent = regionCards.length > 0
+              ? `${regionLabel}尚未點亮古蹟，點擊「✦ 點亮」揭曉今日新知！`
+              : `${regionLabel}目前尚無已點亮的古蹟或特色（此區域內容陸續籌備中）。`;
+            listEl.appendChild(empty);
+          } else {
+            regionLitCards.forEach((c) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'town-chip is-lit' + (c.townId === twSelectedTownId ? ' is-selected' : '');
+              btn.innerHTML = `
+                <span class="town-chip-main">
+                  <span class="town-chip-loc">${c.countyName}・${c.townName}</span>
+                  <span class="town-chip-title">${c.title}</span>
+                </span>
+                <span class="town-chip-star" aria-hidden="true">✦</span>
+              `;
+              btn.addEventListener('click', () => {
+                twSelectedTownId = c.townId;
+                twRegionFilter = c.region || 'north';
+                renderTaiwanHeroCard();
+                syncTaiwanUiStates();
+                const t = getTownById(c.townId);
+                if (t) focusTownCloseUp(t);
+              });
+              listEl.appendChild(btn);
+            });
+          }
+        }
+      }
+
+      function renderTaiwanPanel() {
+        const container = document.getElementById('taiwanPanelBody');
+        const mapData = dataCache.taiwanMap;
+        const twData = dataCache.taiwan;
+        if (!mapData || !twData) return;
+
+        if (!twMapBuilt) {
+          container.innerHTML = '';
+          container.className = 'tw-stack';
+
+          // 區塊一：大圖古蹟介紹（進入「認識台灣」最優先看到的焦點）
+          const heroSlot = document.createElement('div');
+          heroSlot.id = 'taiwanHeroSlot';
+          container.appendChild(heroSlot);
+
+          // 區塊二：可收納的真實台灣縮放鄉鎮地圖
+          const mapSec = document.createElement('section');
+          mapSec.id = 'taiwanMapSection';
+          mapSec.className = 'map-section';
+
+          const collapseBtn = document.createElement('button');
+          collapseBtn.type = 'button';
+          collapseBtn.id = 'mapCollapseBtn';
+          collapseBtn.className = 'map-collapse-btn';
+          collapseBtn.setAttribute('aria-controls', 'taiwanMapBody');
+          collapseBtn.setAttribute('aria-expanded', twMapCollapsed ? 'false' : 'true');
+          collapseBtn.innerHTML = `
+            <span id="mapCollapseLabel">${twMapCollapsed ? '▸ 互動台灣鄉鎮地圖（點擊展開）' : '▾ 互動台灣鄉鎮地圖（點擊收納）'}</span>
+            <span id="mapCollapseMeta" class="map-collapse-meta">已點亮 0 處</span>
+          `;
+          collapseBtn.addEventListener('click', () => setMapCollapsed(!twMapCollapsed));
+          mapSec.appendChild(collapseBtn);
+
+          const mapBody = document.createElement('div');
+          mapBody.id = 'taiwanMapBody';
+          mapBody.className = 'map-body-wrap' + (twMapCollapsed ? ' is-collapsed' : '');
+
+          const headerRow = document.createElement('div');
+          headerRow.className = 'map-header-row';
+
+          const pillsWrap = document.createElement('div');
+          pillsWrap.className = 'region-pills';
+
+          const allBtn = document.createElement('button');
+          allBtn.type = 'button';
+          allBtn.className = 'region-pill is-active';
+          allBtn.dataset.regionBtn = 'all';
+          allBtn.textContent = '全臺總覽';
+          allBtn.addEventListener('click', () => focusRegionView('all'));
+          pillsWrap.appendChild(allBtn);
+
+          mapData.regions.forEach((r) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'region-pill' + (r.enabled ? '' : ' is-upcoming');
+            btn.dataset.regionBtn = r.id;
+            const dot = document.createElement('span');
+            dot.className = 'region-dot';
+            dot.style.backgroundColor = r.color;
+            btn.appendChild(dot);
+            btn.appendChild(document.createTextNode(r.enabled ? `${r.name}（已開放）` : `${r.name}（敬請期待）`));
+            btn.addEventListener('click', () => focusRegionView(r.id));
+            pillsWrap.appendChild(btn);
+          });
+          headerRow.appendChild(pillsWrap);
+          mapBody.appendChild(headerRow);
+
+          const gridWrap = document.createElement('div');
+          gridWrap.className = 'map-grid-wrap';
+
+          // 地圖視窗
+          const viewportBox = document.createElement('div');
+          viewportBox.id = 'mapViewportBox';
+          viewportBox.className = 'map-viewport-box';
+          viewportBox.appendChild(buildRealTaiwanSvg());
+
+          // 浮動＋／－／重設按鈕
+          const zoomBar = document.createElement('div');
+          zoomBar.className = 'map-zoom-controls';
+          zoomBar.setAttribute('aria-label', '地圖縮放控制');
+
+          const zoomInBtn = document.createElement('button');
+          zoomInBtn.type = 'button';
+          zoomInBtn.id = 'mapZoomInBtn';
+          zoomInBtn.className = 'zoom-btn';
+          zoomInBtn.title = '放大地圖';
+          zoomInBtn.setAttribute('aria-label', '放大地圖');
+          zoomInBtn.textContent = '＋';
+          zoomInBtn.addEventListener('click', () => zoomMapByFactor(1.35));
+
+          const readout = document.createElement('div');
+          readout.id = 'zoomReadout';
+          readout.className = 'zoom-level-readout';
+          readout.textContent = '1.0x';
+
+          const zoomOutBtn = document.createElement('button');
+          zoomOutBtn.type = 'button';
+          zoomOutBtn.id = 'mapZoomOutBtn';
+          zoomOutBtn.className = 'zoom-btn';
+          zoomOutBtn.title = '縮小地圖';
+          zoomOutBtn.setAttribute('aria-label', '縮小地圖');
+          zoomOutBtn.textContent = '－';
+          zoomOutBtn.addEventListener('click', () => zoomMapByFactor(1 / 1.35));
+
+          const zoomResetBtn = document.createElement('button');
+          zoomResetBtn.type = 'button';
+          zoomResetBtn.id = 'mapZoomResetBtn';
+          zoomResetBtn.className = 'zoom-btn zoom-btn-text';
+          zoomResetBtn.title = '重設全臺視角';
+          zoomResetBtn.textContent = '全臺';
+          zoomResetBtn.addEventListener('click', () => focusRegionView('all'));
+
+          zoomBar.appendChild(zoomInBtn);
+          zoomBar.appendChild(readout);
+          zoomBar.appendChild(zoomOutBtn);
+          zoomBar.appendChild(zoomResetBtn);
+          viewportBox.appendChild(zoomBar);
+
+          const hint = document.createElement('div');
+          hint.className = 'map-hint-badge';
+          hint.textContent = '滾輪縮放・拖曳移動・點選區域裁切特寫';
+          viewportBox.appendChild(hint);
+
+          const tip = document.createElement('div');
+          tip.id = 'mapTooltip';
+          tip.className = 'map-tooltip';
+          viewportBox.appendChild(tip);
+
+          setupMapInteractions(viewportBox);
+          gridWrap.appendChild(viewportBox);
+
+          // 右側已點亮古蹟清單（隨選擇區域同步切換）
+          const sidePanel = document.createElement('aside');
+          sidePanel.className = 'map-side-panel';
+          sidePanel.innerHTML = `
+            <div id="twProgressMeta" class="progress-meta"></div>
+            <div class="progress-track"><div id="twProgressFill" class="progress-fill"></div></div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--map-lit);opacity:0.8"></span>已點亮鄉鎮</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--map-land)"></span>尚未點亮</span>
+            </div>
+            <div id="twTownListScroll" class="town-list-scroll" aria-label="已點亮古蹟清單"></div>
+          `;
+          gridWrap.appendChild(sidePanel);
+
+          mapBody.appendChild(gridWrap);
+          mapSec.appendChild(mapBody);
+          container.appendChild(mapSec);
+          twMapBuilt = true;
+          applyMapViewBox(boxToAspectViewBox([0, 0, 800, 1000], 0));
+        }
+
+        renderTaiwanHeroCard();
+        syncTaiwanUiStates();
+      }
+
+      // ===== 載入探索台灣資料 =====
+      async function loadAndRenderTaiwan() {
+        activeTab = 'taiwan';
+        document.getElementById('fsModeBadge').textContent = '探索台灣🇹🇼';
+        document.getElementById('tabSubControls').innerHTML = '';
+
+        try {
+          await Promise.all([
+            fetchJsonWithFallback('taiwanMap', './data/taiwan-map.json'),
+            fetchJsonWithFallback('taiwan', './data/taiwan.json')
+          ]);
+          renderTaiwanPanel();
+        } catch (err) {
+          const bodyEl = document.getElementById('taiwanPanelBody');
+          bodyEl.className = 'state-message';
+          bodyEl.textContent = '無法讀取資料檔，請確認網路連線或重新整理後再試。';
+        }
+      }
+
+      // ===== 自訂重設彈窗 =====
+      function openResetModal() {
+        document.getElementById('resetModalBackdrop').classList.add('is-open');
+        document.getElementById('cancelResetBtn').focus();
+      }
+
+      function closeResetModal() {
+        document.getElementById('resetModalBackdrop').classList.remove('is-open');
+      }
+
+      // ===== 初始化 =====
+      function init() {
+        setupThemeMenu();
+        applyTheme(safeGetStorage(THEME_STORAGE_KEY) || 'light');
+        applyFontScale(safeGetStorage(FONT_SCALE_KEY) || '1');
+
+        twMapCollapsed = safeGetStorage(TAIWAN_MAP_COLLAPSED_KEY) === '1';
+
+        loadTaiwanProgress();
+
+        document.getElementById('fontScaleSelect').addEventListener('change', (e) => applyFontScale(e.target.value));
+        document.getElementById('fsFontScaleSelect').addEventListener('change', (e) => applyFontScale(e.target.value));
+        document.getElementById('enterFsBtn').addEventListener('click', enterStageFullscreen);
+        document.getElementById('exitFsBtn').addEventListener('click', exitStageFullscreen);
+
+        document.getElementById('cancelResetBtn').addEventListener('click', closeResetModal);
+        document.getElementById('resetModalBackdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'resetModalBackdrop') closeResetModal();
+        });
+        document.getElementById('confirmResetBtn').addEventListener('click', () => {
+          if (twPendingMagicTimer) {
+            clearTimeout(twPendingMagicTimer);
+            twPendingMagicTimer = null;
+          }
+          twPendingMagicTownId = null;
+          twProgress = { unlockedTownIds: [], lastUnlockDate: '' };
+          saveTaiwanProgress();
+          closeResetModal();
+          renderTaiwanHeroCard();
+          syncTaiwanUiStates();
+          showToast('已重設「探索台灣」點亮進度');
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (document.getElementById('resetModalBackdrop').classList.contains('is-open')) {
+              closeResetModal();
+            } else if (isStageFullscreen()) {
+              exitStageFullscreen();
+            }
+          }
+        });
+
+        updateLiveClock();
+        setInterval(updateLiveClock, 15000);
+
+        loadAndRenderTaiwan();
+      }
+
+      init();
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
