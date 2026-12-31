@@ -2418,6 +2418,21 @@
           `;
           photoWrap.appendChild(mysteryBox);
         } else {
+          const getHeroCandidates = (url) => {
+            const list = [];
+            if (!url) return list;
+            list.push(url);
+            const thumbMatch = url.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/thumb\/([^/]+\/[^/]+\/[^/]+)\/\d+px-[^?]+$/);
+            if (thumbMatch) {
+              list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
+              list.push(`${thumbMatch[1]}/${thumbMatch[2]}`);
+            } else if (url.includes('https://upload.wikimedia.org/wikipedia/commons/')) {
+              list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
+            }
+            return list;
+          };
+
+          const heroCandidates = getHeroCandidates(card.imageUrl);
           const buildHeroFallback = () => {
             photoWrap.innerHTML = '';
             const fb = document.createElement('div');
@@ -2429,31 +2444,18 @@
               <strong>${card.title}</strong>
               <span>${card.countyName}・${card.townName}（${card.era}）</span>
             `;
-            const retryBtn = document.createElement('button');
-            retryBtn.type = 'button';
-            retryBtn.className = 'btn btn-sm';
-            retryBtn.style.marginTop = '4px';
-            retryBtn.textContent = '重新載入圖片';
-            retryBtn.addEventListener('click', () => mountHeroImg(0));
-            fb.appendChild(retryBtn);
+            if (heroCandidates.length > 0) {
+              const retryBtn = document.createElement('button');
+              retryBtn.type = 'button';
+              retryBtn.className = 'btn btn-sm';
+              retryBtn.style.marginTop = '4px';
+              retryBtn.textContent = '重新載入圖片';
+              retryBtn.addEventListener('click', () => mountHeroImg(0));
+              fb.appendChild(retryBtn);
+            }
             photoWrap.appendChild(fb);
           };
 
-          const getHeroCandidates = (url) => {
-            const list = [];
-            if (!url) return list;
-            list.push(url);
-            const thumbMatch = url.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/thumb\/([^/]+\/[^/]+\/[^/]+)\/\d+px-[^?]+$/);
-            if (thumbMatch) {
-              list.push(`${thumbMatch[1]}/${thumbMatch[2]}`);
-              list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
-            } else if (url.includes('https://upload.wikimedia.org/wikipedia/commons/')) {
-              list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
-            }
-            return list;
-          };
-
-          const heroCandidates = getHeroCandidates(card.imageUrl);
           const mountHeroImg = (attemptIdx) => {
             photoWrap.innerHTML = '';
             if (attemptIdx >= heroCandidates.length) {
@@ -2467,7 +2469,11 @@
             img.loading = 'eager';
             img.decoding = 'async';
             img.referrerPolicy = 'no-referrer';
-            img.addEventListener('error', () => mountHeroImg(attemptIdx + 1), { once: true });
+            img.addEventListener('error', () => {
+              setTimeout(() => {
+                if (photoWrap.isConnected) mountHeroImg(attemptIdx + 1);
+              }, 350);
+            }, { once: true });
             photoWrap.appendChild(img);
 
             if (card.imageCredit) {
