@@ -1651,6 +1651,15 @@
       const ZHUYIN_KEY = 'daily_knowledge_zhuyin_v1';
       const TAIWAN_PROGRESS_KEY = 'daily_knowledge_taiwan_v2';
       const TAIWAN_MAP_COLLAPSED_KEY = 'daily_knowledge_map_collapsed_v1';
+      const TAIWAN_EXPLORE_REGION_KEY = 'daily_knowledge_explore_region_v1';
+      const EXPLORE_REGION_OPTIONS = [
+        { id: 'all', label: '全臺隨機' },
+        { id: 'north', label: '北部' },
+        { id: 'central', label: '中部' },
+        { id: 'south', label: '南部' },
+        { id: 'east', label: '東部' },
+        { id: 'islands', label: '離島' }
+      ];
 
       const THEME_LABELS = {
         light: '主題：淺色',
@@ -1678,6 +1687,7 @@
       // 認識台灣狀態
       let twProgress = { unlockedTownIds: [], lastUnlockDate: '' };
       let twRegionFilter = 'all'; // 'all' | 'north' | 'central' | 'south' | 'east' | 'islands'
+      let twExploreRegion = 'all'; // 下一個探索更多指定區域
       let twSelectedTownId = null;
       let twViewBox = { ...FULL_VIEWBOX };
       let twViewBoxAnimId = null;
@@ -2235,21 +2245,61 @@
         showToast(`✨ 已點亮「${card.countyName}・${card.townName}」：${card.title}`);
       }
 
-      // 探索更多：隨機切換一則未點亮的地方介紹（不直接點亮，讀完後按點亮鈕才點亮）
-      function exploreRandomNorthernTown() {
+      function getExploreRegionLabel(regionId) {
+        const opt = EXPLORE_REGION_OPTIONS.find((o) => o.id === regionId);
+        return opt ? opt.label : '全臺隨機';
+      }
+
+      function setExploreRegion(regionId, silent = false) {
+        const valid = EXPLORE_REGION_OPTIONS.some((o) => o.id === regionId);
+        twExploreRegion = valid ? regionId : 'all';
+        safeSetStorage(TAIWAN_EXPLORE_REGION_KEY, twExploreRegion);
+        document.querySelectorAll('select[data-explore-region-select]').forEach((sel) => {
+          if (sel.value !== twExploreRegion) sel.value = twExploreRegion;
+        });
+        if (!silent) {
+          const label = getExploreRegionLabel(twExploreRegion);
+          showToast(`下次「探索更多」將探索：${label}`);
+        }
+      }
+
+      function createExploreRegionSelect(id) {
+        const sel = document.createElement('select');
+        sel.id = id;
+        sel.className = 'select-box';
+        sel.setAttribute('aria-label', '選擇下一個探索區域');
+        sel.dataset.exploreRegionSelect = '1';
+        EXPLORE_REGION_OPTIONS.forEach((opt) => {
+          const o = document.createElement('option');
+          o.value = opt.id;
+          o.textContent = `區域：${opt.label}`;
+          if (opt.id === twExploreRegion) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.addEventListener('change', (e) => setExploreRegion(e.target.value));
+        return sel;
+      }
+
+      // 探索更多：依所選區域隨機切換一則未點亮的地方介紹（不直接點亮，讀完後按點亮鈕才點亮）
+      function exploreRandomTown() {
         const twData = dataCache.taiwan;
         if (!twData || twData.cards.length === 0) return;
 
+        const scopedCards = twExploreRegion === 'all'
+          ? twData.cards
+          : twData.cards.filter((c) => c.region === twExploreRegion);
+        const pool = scopedCards.length > 0 ? scopedCards : twData.cards;
+
         const litSet = new Set(twProgress.unlockedTownIds);
-        const unlitPool = twData.cards.filter((c) => !litSet.has(c.townId));
+        const unlitPool = pool.filter((c) => !litSet.has(c.townId));
         let candidates = unlitPool.filter((c) => c.townId !== twSelectedTownId);
         if (candidates.length === 0 && unlitPool.length > 0) {
           candidates = unlitPool;
         }
         if (candidates.length === 0) {
-          // 全部已點亮時，隨機切換其他已點亮古蹟重溫
-          candidates = twData.cards.filter((c) => c.townId !== twSelectedTownId);
-          if (candidates.length === 0) candidates = twData.cards;
+          // 該區全部已點亮時，隨機切換其他已點亮古蹟重溫
+          candidates = pool.filter((c) => c.townId !== twSelectedTownId);
+          if (candidates.length === 0) candidates = pool;
         }
 
         const picked = candidates[Math.floor(Math.random() * candidates.length)];
@@ -2263,10 +2313,11 @@
         }
 
         const isLit = litSet.has(picked.townId);
+        const regName = getExploreRegionLabel(picked.region);
         showToast(
           isLit
-            ? `重溫已點亮古蹟：${picked.countyName}${picked.townName}・${picked.title}`
-            : `探索新地點：${picked.countyName}${picked.townName}（讀完後按點亮按鈕即可收藏！）`
+            ? `${twExploreRegion === 'all' ? '' : `${getExploreRegionLabel(twExploreRegion)}已全部點亮！`}重溫：${regName}・${picked.countyName}${picked.townName}`
+            : `探索新地點：${regName}・${picked.countyName}${picked.townName}（讀完後按點亮按鈕即可收藏！）`
         );
       }
 
@@ -2370,9 +2421,14 @@
         const metaRow = document.createElement('div');
         metaRow.className = 'hero-top-meta';
 
+        const REGION_NAME_FALLBACK = { north: '北部', central: '中部', south: '南部', east: '東部', islands: '離島' };
+        const regObj = dataCache.taiwanMap && Array.isArray(dataCache.taiwanMap.regions)
+          ? dataCache.taiwanMap.regions.find((r) => r.id === card.region)
+          : null;
+        const regLabel = (regObj && regObj.name) || REGION_NAME_FALLBACK[card.region] || '';
         const locChip = document.createElement('span');
         locChip.className = 'tag-chip';
-        locChip.textContent = `北部・${card.countyName} ${card.townName}`;
+        locChip.textContent = `${regLabel ? regLabel + '・' : ''}${card.countyName} ${card.townName}`;
         metaRow.appendChild(locChip);
 
         const catChip = document.createElement('span');
@@ -2422,8 +2478,10 @@
         exploreBtn.id = 'exploreMoreBtn';
         exploreBtn.className = isLit ? 'btn btn-primary' : 'btn btn-sm';
         exploreBtn.textContent = '探索更多';
-        exploreBtn.addEventListener('click', exploreRandomNorthernTown);
+        exploreBtn.addEventListener('click', exploreRandomTown);
         actions.appendChild(exploreBtn);
+
+        actions.appendChild(createExploreRegionSelect('heroExploreRegionSelect'));
 
         const gmapLink = document.createElement('a');
         gmapLink.id = 'landmarkGoogleMapLink';
@@ -2689,8 +2747,10 @@
           exploreToolbarBtn.id = 'toolbarExploreBtn';
           exploreToolbarBtn.className = 'btn btn-sm';
           exploreToolbarBtn.textContent = '探索更多';
-          exploreToolbarBtn.addEventListener('click', exploreRandomNorthernTown);
+          exploreToolbarBtn.addEventListener('click', exploreRandomTown);
           subControls.appendChild(exploreToolbarBtn);
+
+          subControls.appendChild(createExploreRegionSelect('toolbarExploreRegionSelect'));
 
           const resetBtn = document.createElement('button');
           resetBtn.type = 'button';
@@ -2981,6 +3041,7 @@
         applyFontScale(safeGetStorage(FONT_SCALE_KEY) || '1');
 
         twMapCollapsed = safeGetStorage(TAIWAN_MAP_COLLAPSED_KEY) === '1';
+        setExploreRegion(safeGetStorage(TAIWAN_EXPLORE_REGION_KEY) || 'all', true);
 
         loadTaiwanProgress();
 
