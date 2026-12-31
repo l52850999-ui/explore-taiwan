@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>探索台灣🇹🇼｜真實鄉鎮地圖與在地古蹟故事</title>
   <meta name="description" content="專為國中小教室設計的探索台灣投影小工具：真實鄉鎮市區互動地圖與在地古蹟、特色小短文介紹。" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#f3f5fa" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <style>
     :root {
@@ -523,6 +523,43 @@
       color: var(--text);
     }
 
+    .hero-photo-mystery {
+      width: 100%;
+      height: 100%;
+      min-height: inherit;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      background: #0b0d12;
+      color: rgba(255, 255, 255, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    .hero-photo-mystery-q {
+      font-size: 3.4em;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .hero-photo-mystery-hint {
+      font-size: 0.88em;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .hero-mystery-text {
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
     .hero-content {
       display: flex;
       flex-direction: column;
@@ -725,6 +762,8 @@
       touch-action: none;
       cursor: grab;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .map-viewport-box.is-dragging {
@@ -877,6 +916,13 @@
     .town-path.is-selected {
       stroke: var(--line);
       stroke-width: 2.3;
+    }
+
+    .town-path.is-hold-ready {
+      fill: var(--gold);
+      fill-opacity: 0.52;
+      stroke: var(--line);
+      stroke-width: 2.5;
     }
 
     .town-path.is-dimmed {
@@ -1568,7 +1614,7 @@
     }
   </style>
 </head>
-<body>
+<body class="theme-newyear">
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
@@ -1639,13 +1685,14 @@
       <button type="button" class="theme-option-btn" data-theme="newyear" role="menuitem">跨年</button>
       <button type="button" class="theme-option-btn" data-theme="cny" role="menuitem">農曆新年</button>
     </div>
-    <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-haspopup="true" aria-expanded="false">主題：淺色</button>
+    <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-haspopup="true" aria-expanded="false">主題：跨年</button>
   </div>
 
   <script>
     (() => {
       // ===== 共用儲存鍵值 =====
       const THEME_STORAGE_KEY = 'teacher_homework_theme_v1';
+      const THEME_USER_PICKED_KEY = 'explore_taiwan_theme_picked_v1';
       const ACTIVE_TAB_KEY = 'daily_knowledge_tab_v1';
       const FONT_SCALE_KEY = 'daily_knowledge_scale_v1';
       const ZHUYIN_KEY = 'daily_knowledge_zhuyin_v1';
@@ -1677,6 +1724,8 @@
       };
       const WEEKDAY_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
       const FULL_VIEWBOX = { x: 0, y: 0, w: 800, h: 1000 };
+      const TOWN_HOLD_MS = 300; // 按住鄉鎮 0.3 秒後放開才觸發探索，避免滑動誤觸
+      const MAP_DRAG_THRESHOLD_PX = 8;
 
       // ===== 應用狀態 =====
       const dataCache = { taiwanMap: null, taiwan: null, idioms: null, news: null };
@@ -1689,6 +1738,7 @@
       let twRegionFilter = 'all'; // 'all' | 'north' | 'central' | 'south' | 'east' | 'islands'
       let twExploreRegion = 'all'; // 下一個探索更多指定區域
       let twSelectedTownId = null;
+      let twMysteryTownId = null; // 從地圖點選尚未點亮鄉鎮時的神秘覆蓋狀態
       let twViewBox = { ...FULL_VIEWBOX };
       let twViewBoxAnimId = null;
       let twMapBuilt = false;
@@ -1697,11 +1747,16 @@
       let twPendingMagicTownId = null;
       let twPendingMagicTimer = null;
 
-      // 地圖拖曳平移狀態
+      // 地圖拖曳平移與 0.3 秒按壓狀態
       let isDraggingMap = false;
       let dragMoved = false;
       let dragStartClient = { x: 0, y: 0 };
       let dragStartVb = null;
+      let mapPressStartAt = 0;
+      let mapPressTownId = null;
+      let mapPressReadyTimer = null;
+      let mapDragResetTimer = null;
+      let lastHandledPointerUpAt = 0;
 
       // 成語與時事狀態
       let idiomIndex = 0;
@@ -1754,8 +1809,8 @@
       }
 
       // ===== 佈景主題 =====
-      function applyTheme(themeKey) {
-        const valid = Object.prototype.hasOwnProperty.call(THEME_LABELS, themeKey) ? themeKey : 'light';
+      function applyTheme(themeKey, persist = true) {
+        const valid = Object.prototype.hasOwnProperty.call(THEME_LABELS, themeKey) ? themeKey : 'newyear';
         document.body.classList.remove('dark', 'theme-christmas', 'theme-newyear', 'theme-cny');
         if (valid === 'dark') document.body.classList.add('dark');
         else if (valid === 'christmas') document.body.classList.add('theme-christmas');
@@ -1764,11 +1819,13 @@
 
         document.getElementById('themeToggleBtn').textContent = THEME_LABELS[valid];
         const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute('content', THEME_COLORS[valid] || '#ffffff');
+        if (metaTheme) metaTheme.setAttribute('content', THEME_COLORS[valid] || '#f3f5fa');
         document.querySelectorAll('.theme-option-btn').forEach((btn) => {
           btn.classList.toggle('is-active', btn.dataset.theme === valid);
         });
-        safeSetStorage(THEME_STORAGE_KEY, valid);
+        if (persist) {
+          safeSetStorage(THEME_STORAGE_KEY, valid);
+        }
       }
 
       function setupThemeMenu() {
@@ -1781,7 +1838,8 @@
         });
         menu.querySelectorAll('.theme-option-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            applyTheme(btn.dataset.theme);
+            safeSetStorage(THEME_USER_PICKED_KEY, '1');
+            applyTheme(btn.dataset.theme, true);
             menu.classList.remove('is-open');
             toggleBtn.setAttribute('aria-expanded', 'false');
           });
@@ -2219,6 +2277,7 @@
         }
 
         twSelectedTownId = townId;
+        twMysteryTownId = null;
         twRegionFilter = card.region || 'north';
         twMagicRevealCard = true;
         // 暫緩 0.5 秒再上色與播特效，讓觀眾到達地圖後親眼看見由暗點亮的瞬間
@@ -2304,6 +2363,7 @@
 
         const picked = candidates[Math.floor(Math.random() * candidates.length)];
         twSelectedTownId = picked.townId;
+        twMysteryTownId = null;
         renderTaiwanHeroCard();
         syncTaiwanUiStates();
 
@@ -2335,6 +2395,7 @@
         }
 
         const isLit = litSet.has(card.townId);
+        const isMystery = !isLit && twMysteryTownId === card.townId;
         const todayUnlocked = twProgress.lastUnlockDate === getTodayStr();
 
         heroSlot.innerHTML = '';
@@ -2342,71 +2403,83 @@
         article.className = 'hero-landmark-card' + (twMagicRevealCard ? ' is-magic-reveal' : '');
         twMagicRevealCard = false;
 
-        // 左側大圖實景
+        // 左側大圖實景（神秘狀態下塗黑不劇透）
         const photoWrap = document.createElement('div');
         photoWrap.className = 'hero-photo-wrap';
 
-        const buildHeroFallback = () => {
-          photoWrap.innerHTML = '';
-          const fb = document.createElement('div');
-          fb.className = 'hero-photo-fallback';
-          fb.innerHTML = `
-            <svg width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M8 52H56M14 52V28L32 14L50 28V52M24 52V36H40V52M22 24H42" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <strong>${card.title}</strong>
-            <span>${card.countyName}・${card.townName}（${card.era}）</span>
+        if (isMystery) {
+          const mysteryBox = document.createElement('div');
+          mysteryBox.className = 'hero-photo-mystery';
+          mysteryBox.setAttribute('role', 'img');
+          mysteryBox.setAttribute('aria-label', `${card.countyName}${card.townName}尚未揭曉的神秘圖片`);
+          mysteryBox.innerHTML = `
+            <div class="hero-photo-mystery-q" aria-hidden="true">？</div>
+            <div class="hero-photo-mystery-hint">尚未揭曉</div>
           `;
-          const retryBtn = document.createElement('button');
-          retryBtn.type = 'button';
-          retryBtn.className = 'btn btn-sm';
-          retryBtn.style.marginTop = '4px';
-          retryBtn.textContent = '重新載入圖片';
-          retryBtn.addEventListener('click', () => mountHeroImg(0));
-          fb.appendChild(retryBtn);
-          photoWrap.appendChild(fb);
-        };
+          photoWrap.appendChild(mysteryBox);
+        } else {
+          const buildHeroFallback = () => {
+            photoWrap.innerHTML = '';
+            const fb = document.createElement('div');
+            fb.className = 'hero-photo-fallback';
+            fb.innerHTML = `
+              <svg width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M8 52H56M14 52V28L32 14L50 28V52M24 52V36H40V52M22 24H42" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <strong>${card.title}</strong>
+              <span>${card.countyName}・${card.townName}（${card.era}）</span>
+            `;
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'btn btn-sm';
+            retryBtn.style.marginTop = '4px';
+            retryBtn.textContent = '重新載入圖片';
+            retryBtn.addEventListener('click', () => mountHeroImg(0));
+            fb.appendChild(retryBtn);
+            photoWrap.appendChild(fb);
+          };
 
-        const getHeroCandidates = (url) => {
-          const list = [];
-          if (!url) return list;
-          list.push(url);
-          const thumbMatch = url.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/thumb\/([^/]+\/[^/]+\/[^/]+)\/\d+px-[^?]+$/);
-          if (thumbMatch) {
-            list.push(`${thumbMatch[1]}/${thumbMatch[2]}`);
-            list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
-          } else if (url.includes('https://upload.wikimedia.org/wikipedia/commons/')) {
-            list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
-          }
-          return list;
-        };
+          const getHeroCandidates = (url) => {
+            const list = [];
+            if (!url) return list;
+            list.push(url);
+            const thumbMatch = url.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/thumb\/([^/]+\/[^/]+\/[^/]+)\/\d+px-[^?]+$/);
+            if (thumbMatch) {
+              list.push(`${thumbMatch[1]}/${thumbMatch[2]}`);
+              list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
+            } else if (url.includes('https://upload.wikimedia.org/wikipedia/commons/')) {
+              list.push(url.replace('https://upload.wikimedia.org/', 'https://thumb.wikimedia.org/'));
+            }
+            return list;
+          };
 
-        const heroCandidates = getHeroCandidates(card.imageUrl);
-        const mountHeroImg = (attemptIdx) => {
-          photoWrap.innerHTML = '';
-          if (attemptIdx >= heroCandidates.length) {
-            buildHeroFallback();
-            return;
-          }
-          const img = document.createElement('img');
-          img.className = 'hero-photo-img';
-          img.src = heroCandidates[attemptIdx];
-          img.alt = `${card.countyName}${card.townName}：${card.title}`;
-          img.loading = 'eager';
-          img.decoding = 'async';
-          img.referrerPolicy = 'no-referrer';
-          img.addEventListener('error', () => mountHeroImg(attemptIdx + 1), { once: true });
-          photoWrap.appendChild(img);
+          const heroCandidates = getHeroCandidates(card.imageUrl);
+          const mountHeroImg = (attemptIdx) => {
+            photoWrap.innerHTML = '';
+            if (attemptIdx >= heroCandidates.length) {
+              buildHeroFallback();
+              return;
+            }
+            const img = document.createElement('img');
+            img.className = 'hero-photo-img';
+            img.src = heroCandidates[attemptIdx];
+            img.alt = `${card.countyName}${card.townName}：${card.title}`;
+            img.loading = 'eager';
+            img.decoding = 'async';
+            img.referrerPolicy = 'no-referrer';
+            img.addEventListener('error', () => mountHeroImg(attemptIdx + 1), { once: true });
+            photoWrap.appendChild(img);
 
-          if (card.imageCredit) {
-            const credit = document.createElement('span');
-            credit.className = 'hero-photo-credit';
-            credit.textContent = card.imageCredit;
-            photoWrap.appendChild(credit);
-          }
-        };
+            if (card.imageCredit) {
+              const credit = document.createElement('span');
+              credit.className = 'hero-photo-credit';
+              credit.textContent = card.imageCredit;
+              photoWrap.appendChild(credit);
+            }
+          };
 
-        mountHeroImg(0);
+          mountHeroImg(0);
+        }
         article.appendChild(photoWrap);
 
         // 右側標題、中繼標籤、150-200 字短文、Google 地圖與點亮／探索按鈕
@@ -2431,10 +2504,12 @@
         locChip.textContent = `${regLabel ? regLabel + '・' : ''}${card.countyName} ${card.townName}`;
         metaRow.appendChild(locChip);
 
-        const catChip = document.createElement('span');
-        catChip.className = 'tag-chip';
-        catChip.textContent = card.category;
-        metaRow.appendChild(catChip);
+        if (!isMystery) {
+          const catChip = document.createElement('span');
+          catChip.className = 'tag-chip';
+          catChip.textContent = card.category;
+          metaRow.appendChild(catChip);
+        }
 
         const statusChip = document.createElement('span');
         statusChip.className = 'tag-chip' + (isLit ? ' status-chip-lit' : '');
@@ -2442,18 +2517,18 @@
         metaRow.appendChild(statusChip);
 
         const eraSpan = document.createElement('span');
-        eraSpan.textContent = card.era;
+        eraSpan.textContent = isMystery ? '？？？？？' : card.era;
         metaRow.appendChild(eraSpan);
         topWrap.appendChild(metaRow);
 
         const titleEl = document.createElement('h2');
-        titleEl.className = 'hero-title';
-        titleEl.textContent = card.title;
+        titleEl.className = 'hero-title' + (isMystery ? ' hero-mystery-text' : '');
+        titleEl.textContent = isMystery ? '？？？？？' : card.title;
         topWrap.appendChild(titleEl);
 
         const essayEl = document.createElement('p');
-        essayEl.className = 'hero-essay';
-        essayEl.textContent = card.essay;
+        essayEl.className = 'hero-essay' + (isMystery ? ' hero-mystery-text' : '');
+        essayEl.textContent = isMystery ? '？？？？？' : card.essay;
         topWrap.appendChild(essayEl);
 
         content.appendChild(topWrap);
@@ -2461,7 +2536,21 @@
         const actions = document.createElement('div');
         actions.className = 'hero-actions';
 
-        if (!isLit) {
+        if (isMystery) {
+          const revealBtn = document.createElement('button');
+          revealBtn.type = 'button';
+          revealBtn.id = 'revealMysteryBtn';
+          revealBtn.className = 'btn btn-primary';
+          revealBtn.textContent = '要探索這個地方嗎？';
+          revealBtn.addEventListener('click', () => {
+            twMysteryTownId = null;
+            twMagicRevealCard = true;
+            renderTaiwanHeroCard();
+            syncTaiwanUiStates();
+            showToast(`已揭曉「${card.countyName}${card.townName}」：${card.title}（讀完後按點亮按鈕即可收藏！）`);
+          });
+          actions.appendChild(revealBtn);
+        } else if (!isLit) {
           const lightThisBtn = document.createElement('button');
           lightThisBtn.type = 'button';
           lightThisBtn.id = 'magicUnlockCurrentBtn';
@@ -2483,14 +2572,16 @@
 
         actions.appendChild(createExploreRegionSelect('heroExploreRegionSelect'));
 
-        const gmapLink = document.createElement('a');
-        gmapLink.id = 'landmarkGoogleMapLink';
-        gmapLink.className = 'btn btn-sm';
-        gmapLink.href = card.googleMapsUrl;
-        gmapLink.target = '_blank';
-        gmapLink.rel = 'noopener noreferrer';
-        gmapLink.textContent = '📍 Google 地圖 ↗';
-        actions.appendChild(gmapLink);
+        if (!isMystery) {
+          const gmapLink = document.createElement('a');
+          gmapLink.id = 'landmarkGoogleMapLink';
+          gmapLink.className = 'btn btn-sm';
+          gmapLink.href = card.googleMapsUrl;
+          gmapLink.target = '_blank';
+          gmapLink.rel = 'noopener noreferrer';
+          gmapLink.textContent = '📍 Google 地圖 ↗';
+          actions.appendChild(gmapLink);
+        }
 
         const locateBtn = document.createElement('button');
         locateBtn.type = 'button';
@@ -2563,33 +2654,17 @@
           path.setAttribute('role', 'button');
           path.setAttribute('aria-label', `${town.countyName}${town.name}`);
 
-          const onTownClick = () => {
-            if (dragMoved) return;
-            const card = getCardByTownId(town.id);
-            const isLit = twProgress.unlockedTownIds.includes(town.id);
-            if (card && isLit) {
-              twSelectedTownId = town.id;
-              twRegionFilter = town.region || 'north';
-              renderTaiwanHeroCard();
-              syncTaiwanUiStates();
-              focusTownCloseUp(town);
-              const heroEl = document.getElementById('taiwanHeroSlot');
-              if (heroEl) heroEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            } else if (card && !isLit) {
-              // 維持神秘感：點未點亮的鄉鎮不提前劇透古蹟內容，提示透過點亮揭曉
-              focusTownCloseUp(town);
-              showToast(`「${town.countyName}${town.name}」尚未點亮，點擊「✦ 點亮」揭曉今日驚喜！`);
-            } else {
-              focusTownCloseUp(town);
-              showToast(`${town.countyName}${town.name}（故事卡籌備中）`);
+          path.addEventListener('click', (e) => {
+            // 指標操作已由 pointerup 依 0.3 秒長按規則處理；避免與拖曳或合成點擊重複觸發
+            if (dragMoved || (performance.now() - lastHandledPointerUpAt) < 450) {
+              e.preventDefault();
+              return;
             }
-          };
-
-          path.addEventListener('click', onTownClick);
+          });
           path.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              onTownClick();
+              activateTownSelection(town);
             }
           });
           path.addEventListener('pointerenter', () => {
@@ -2600,7 +2675,7 @@
             if (card && lit) {
               tip.textContent = `${town.countyName}・${town.name}｜${card.title} ✦`;
             } else if (card) {
-              tip.textContent = `${town.countyName}・${town.name}（尚未點亮）`;
+              tip.textContent = `${town.countyName}・${town.name}（按住 0.3 秒放開探索）`;
             } else {
               tip.textContent = `${town.countyName}・${town.name}`;
             }
@@ -2675,7 +2750,52 @@
         return svg;
       }
 
+      function clearMapHoldVisual() {
+        if (mapPressReadyTimer) {
+          clearTimeout(mapPressReadyTimer);
+          mapPressReadyTimer = null;
+        }
+        document.querySelectorAll('.town-path.is-hold-ready').forEach((el) => {
+          el.classList.remove('is-hold-ready');
+        });
+      }
+
+      function activateTownSelection(town) {
+        if (!town) return;
+        const card = getCardByTownId(town.id);
+        const isLit = twProgress.unlockedTownIds.includes(town.id);
+        if (card && isLit) {
+          twSelectedTownId = town.id;
+          twMysteryTownId = null;
+          twRegionFilter = town.region || 'north';
+          renderTaiwanHeroCard();
+          syncTaiwanUiStates();
+          focusTownCloseUp(town);
+          const heroEl = document.getElementById('taiwanHeroSlot');
+          if (heroEl) heroEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (card && !isLit) {
+          // 開放從地圖主動點選未點亮鄉鎮：先以神秘黑卡顯示，按下「要探索這個地方嗎？」才揭曉內容
+          twSelectedTownId = town.id;
+          twMysteryTownId = town.id;
+          twRegionFilter = town.region || 'north';
+          renderTaiwanHeroCard();
+          syncTaiwanUiStates();
+          focusTownCloseUp(town);
+          const heroEl = document.getElementById('taiwanHeroSlot');
+          if (heroEl) heroEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast(`已選擇「${town.countyName}${town.name}」，點擊「要探索這個地方嗎？」揭曉內容！`);
+        } else {
+          focusTownCloseUp(town);
+          showToast(`${town.countyName}${town.name}（故事卡籌備中）`);
+        }
+      }
+
       function setupMapInteractions(viewportBox) {
+        // 阻止手機長按地圖彈出系統選單
+        viewportBox.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+        });
+
         // 滑鼠滾輪以游標為中心平滑縮放
         viewportBox.addEventListener('wheel', (e) => {
           e.preventDefault();
@@ -2692,21 +2812,52 @@
           zoomMapByFactor(factor, anchor);
         }, { passive: false });
 
-        // 拖曳平移（滑鼠＋觸控）
+        // 拖曳平移（滑鼠＋觸控）與按住鄉鎮 0.3 秒放開探索
         viewportBox.addEventListener('pointerdown', (e) => {
           if (e.target.closest('.map-zoom-controls')) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (!e.isPrimary) {
+            clearMapHoldVisual();
+            mapPressTownId = null;
+            dragMoved = true;
+            return;
+          }
+
+          clearMapHoldVisual();
+          if (mapDragResetTimer) {
+            clearTimeout(mapDragResetTimer);
+            mapDragResetTimer = null;
+          }
+
           isDraggingMap = true;
           dragMoved = false;
           dragStartClient = { x: e.clientX, y: e.clientY };
           dragStartVb = { ...twViewBox };
+          mapPressStartAt = performance.now();
+          const townEl = e.target.closest ? e.target.closest('.town-path') : null;
+          mapPressTownId = townEl ? townEl.dataset.townId : null;
           viewportBox.classList.add('is-dragging');
+
+          if (townEl && mapPressTownId) {
+            const targetId = mapPressTownId;
+            mapPressReadyTimer = setTimeout(() => {
+              mapPressReadyTimer = null;
+              if (isDraggingMap && !dragMoved && mapPressTownId === targetId) {
+                townEl.classList.add('is-hold-ready');
+              }
+            }, TOWN_HOLD_MS);
+          }
         });
 
         window.addEventListener('pointermove', (e) => {
-          if (!isDraggingMap || !dragStartVb) return;
+          if (!isDraggingMap || !dragStartVb || !e.isPrimary) return;
           const dxPx = e.clientX - dragStartClient.x;
           const dyPx = e.clientY - dragStartClient.y;
-          if (Math.hypot(dxPx, dyPx) > 4) dragMoved = true;
+          if (Math.hypot(dxPx, dyPx) > MAP_DRAG_THRESHOLD_PX) {
+            dragMoved = true;
+            mapPressTownId = null;
+            clearMapHoldVisual();
+          }
           if (!dragMoved) return;
           const rect = viewportBox.getBoundingClientRect();
           const scale = Math.max(dragStartVb.w / rect.width, dragStartVb.h / rect.height);
@@ -2718,12 +2869,33 @@
           });
         });
 
-        window.addEventListener('pointerup', () => {
+        const finishMapPointer = (e, cancelled) => {
           if (!isDraggingMap) return;
+          const wasMoved = dragMoved || cancelled;
+          const pressedId = mapPressTownId;
+          const holdMs = mapPressStartAt ? (performance.now() - mapPressStartAt) : 0;
+
           isDraggingMap = false;
+          mapPressTownId = null;
+          mapPressStartAt = 0;
+          clearMapHoldVisual();
           viewportBox.classList.remove('is-dragging');
-          setTimeout(() => { dragMoved = false; }, 30);
-        });
+          lastHandledPointerUpAt = performance.now();
+
+          if (mapDragResetTimer) clearTimeout(mapDragResetTimer);
+          mapDragResetTimer = setTimeout(() => {
+            dragMoved = false;
+            mapDragResetTimer = null;
+          }, 350);
+
+          if (!wasMoved && pressedId && holdMs >= TOWN_HOLD_MS) {
+            const town = getTownById(pressedId);
+            if (town) activateTownSelection(town);
+          }
+        };
+
+        window.addEventListener('pointerup', (e) => finishMapPointer(e, false));
+        window.addEventListener('pointercancel', (e) => finishMapPointer(e, true));
       }
 
       function syncTaiwanUiStates() {
@@ -2837,6 +3009,7 @@
               `;
               btn.addEventListener('click', () => {
                 twSelectedTownId = c.townId;
+                twMysteryTownId = null;
                 twRegionFilter = c.region || 'north';
                 renderTaiwanHeroCard();
                 syncTaiwanUiStates();
@@ -2909,7 +3082,7 @@
             dot.className = 'region-dot';
             dot.style.backgroundColor = r.color;
             btn.appendChild(dot);
-            btn.appendChild(document.createTextNode(r.enabled ? `${r.name}（已開放）` : `${r.name}（敬請期待）`));
+            btn.appendChild(document.createTextNode(r.enabled ? r.name : `${r.name}（敬請期待）`));
             btn.addEventListener('click', () => focusRegionView(r.id));
             pillsWrap.appendChild(btn);
           });
@@ -2969,7 +3142,7 @@
 
           const hint = document.createElement('div');
           hint.className = 'map-hint-badge';
-          hint.textContent = '滾輪縮放・拖曳移動・點選區域裁切特寫';
+          hint.textContent = '滾輪縮放・拖曳移動・按住鄉鎮 0.3 秒放開即可探索';
           viewportBox.appendChild(hint);
 
           const tip = document.createElement('div');
@@ -3037,7 +3210,10 @@
       // ===== 初始化 =====
       function init() {
         setupThemeMenu();
-        applyTheme(safeGetStorage(THEME_STORAGE_KEY) || 'light');
+        const initialTheme = safeGetStorage(THEME_USER_PICKED_KEY) === '1'
+          ? (safeGetStorage(THEME_STORAGE_KEY) || 'newyear')
+          : 'newyear';
+        applyTheme(initialTheme, false);
         applyFontScale(safeGetStorage(FONT_SCALE_KEY) || '1');
 
         twMapCollapsed = safeGetStorage(TAIWAN_MAP_COLLAPSED_KEY) === '1';
@@ -3060,6 +3236,7 @@
             twPendingMagicTimer = null;
           }
           twPendingMagicTownId = null;
+          twMysteryTownId = null;
           twProgress = { unlockedTownIds: [], lastUnlockDate: '' };
           saveTaiwanProgress();
           closeResetModal();
