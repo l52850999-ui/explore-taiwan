@@ -1941,10 +1941,10 @@
         const townLabelsLayer = document.getElementById('townLabelsLayer');
         if (!countyLabelsLayer || !townLabelsLayer) return;
 
-        const isNorthFocus = twRegionFilter === 'north' || (twRegionFilter === 'all' && zoom >= 1.95);
-        const showCountyLabels = twRegionFilter !== 'islands' && !isNorthFocus;
+        const isRegionFocus = twRegionFilter !== 'all' || zoom >= 1.95;
+        const showCountyLabels = twRegionFilter !== 'islands' && !isRegionFocus;
         countyLabelsLayer.style.display = showCountyLabels ? 'block' : 'none';
-        townLabelsLayer.style.display = isNorthFocus ? 'block' : 'none';
+        townLabelsLayer.style.display = isRegionFocus ? 'block' : 'none';
 
         const baseCountyFont = Math.max(5.5, Math.min(18, 17 / Math.pow(zoom, 0.78)));
         countyLabelsLayer.style.fontSize = `${baseCountyFont.toFixed(1)}px`;
@@ -1958,9 +1958,14 @@
         const baseTownFont = Math.max(2.4, Math.min(10.5, 15.5 / Math.pow(zoom, 0.85)));
         townLabelsLayer.style.fontSize = `${baseTownFont.toFixed(1)}px`;
 
-        // 依縮放層級漸進顯示鄉鎮標籤：區域總覽先顯示大面積與已點亮／選中鄉鎮，避免台北盆地文字重疊
+        // 依縮放層級漸進顯示鄉鎮標籤：區域總覽先顯示大面積與已點亮／選中鄉鎮，避免都會區文字重疊
         const litSet = new Set(twProgress.unlockedTownIds);
         townLabelsLayer.querySelectorAll('text[data-town-id]').forEach((lbl) => {
+          const inRegion = twRegionFilter === 'all' || lbl.dataset.region === twRegionFilter;
+          if (!inRegion) {
+            lbl.style.display = 'none';
+            return;
+          }
           const tid = lbl.dataset.townId;
           const area = Number(lbl.dataset.area || 0);
           const isImportant = tid === twSelectedTownId || litSet.has(tid);
@@ -2085,9 +2090,6 @@
           const regionObj = mapData.regions.find((r) => r.id === regionId);
           if (regionObj && regionObj.bbox) {
             animateViewBoxTo(boxToAspectViewBox(regionObj.bbox, 0.06), 480);
-          }
-          if (regionId !== 'north') {
-            showToast(`已切換至「${regionObj ? regionObj.name : ''}」特寫（目前優先開放點亮北部鄉鎮）`);
           }
         }
       }
@@ -2496,33 +2498,27 @@
         mapData.towns.forEach((town) => {
           const path = document.createElementNS(ns, 'path');
           path.setAttribute('d', town.d);
-          path.setAttribute('class', 'town-path' + (town.region === 'north' ? ' is-north' : ''));
+          path.setAttribute('class', 'town-path' + (cardTownSet.has(town.id) ? ' is-north' : ''));
           path.setAttribute('data-town-id', town.id);
           path.setAttribute('data-region', town.region);
-          path.setAttribute('tabindex', town.region === 'north' ? '0' : '-1');
+          path.setAttribute('tabindex', cardTownSet.has(town.id) ? '0' : '-1');
           path.setAttribute('role', 'button');
           path.setAttribute('aria-label', `${town.countyName}${town.name}`);
 
           const onTownClick = () => {
             if (dragMoved) return;
-            if (town.region !== 'north') {
-              const rObj = mapData.regions.find((r) => r.id === town.region);
-              focusRegionView(town.region);
-              showToast(`${town.countyName}${town.name}（${rObj ? rObj.name : ''}內容陸續建置中）`);
-              return;
-            }
             const card = getCardByTownId(town.id);
             const isLit = twProgress.unlockedTownIds.includes(town.id);
             if (card && isLit) {
               twSelectedTownId = town.id;
-              twRegionFilter = 'north';
+              twRegionFilter = town.region || 'north';
               renderTaiwanHeroCard();
               syncTaiwanUiStates();
               focusTownCloseUp(town);
               const heroEl = document.getElementById('taiwanHeroSlot');
               if (heroEl) heroEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } else if (card && !isLit) {
-              // 維持神秘感：點未點亮的北部鄉鎮不提前劇透古蹟內容，提示透過點亮揭曉
+              // 維持神秘感：點未點亮的鄉鎮不提前劇透古蹟內容，提示透過點亮揭曉
               focusTownCloseUp(town);
               showToast(`「${town.countyName}${town.name}」尚未點亮，點擊「✦ 點亮」揭曉今日驚喜！`);
             } else {
@@ -2545,7 +2541,7 @@
             const lit = twProgress.unlockedTownIds.includes(town.id);
             if (card && lit) {
               tip.textContent = `${town.countyName}・${town.name}｜${card.title} ✦`;
-            } else if (town.region === 'north') {
+            } else if (card) {
               tip.textContent = `${town.countyName}・${town.name}（尚未點亮）`;
             } else {
               tip.textContent = `${town.countyName}・${town.name}`;
@@ -2581,7 +2577,7 @@
         });
         svg.appendChild(countiesLayer);
 
-        // 4. 縣市標籤層（全臺或中南東區域特寫時顯示）
+        // 4. 縣市標籤層（全臺或區域總覽時顯示）
         const countyLabelsLayer = document.createElementNS(ns, 'g');
         countyLabelsLayer.id = 'countyLabelsLayer';
         mapData.counties.forEach((c) => {
@@ -2590,21 +2586,22 @@
           lbl.setAttribute('x', c.cx);
           lbl.setAttribute('y', c.cy);
           lbl.setAttribute('data-region', c.region);
-          lbl.setAttribute('class', 'map-label-text' + (c.region === 'north' ? '' : ' is-subtle'));
+          lbl.setAttribute('class', 'map-label-text');
           lbl.textContent = c.name.replace(/[縣市]$/, '');
           countyLabelsLayer.appendChild(lbl);
         });
         svg.appendChild(countyLabelsLayer);
 
-        // 5. 北部鄉鎮標籤層（放大特寫北部時分層顯示，避免重疊）
+        // 5. 全臺 367 鄉鎮標籤層（放大特寫時分層顯示，避免重疊）
         const townLabelsLayer = document.createElementNS(ns, 'g');
         townLabelsLayer.id = 'townLabelsLayer';
         townLabelsLayer.style.display = 'none';
-        mapData.towns.filter((t) => t.region === 'north').forEach((t) => {
+        mapData.towns.forEach((t) => {
           const lbl = document.createElementNS(ns, 'text');
           lbl.setAttribute('x', t.cx);
           lbl.setAttribute('y', t.cy);
           lbl.setAttribute('data-town-id', t.id);
+          lbl.setAttribute('data-region', t.region);
           lbl.setAttribute('data-area', String(Math.round((t.bbox[2] || 0) * (t.bbox[3] || 0))));
           lbl.setAttribute('class', 'map-label-text' + (cardTownSet.has(t.id) ? '' : ' is-subtle'));
           lbl.textContent = t.name;

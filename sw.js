@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-taiwan-pwa-v1';
+const CACHE_NAME = 'explore-taiwan-pwa-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
